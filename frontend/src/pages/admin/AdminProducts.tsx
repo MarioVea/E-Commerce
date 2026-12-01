@@ -220,7 +220,7 @@ export default function AdminProducts() {
         <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
 
-      <div className="mt-3 space-y-4">
+      <div className="mt-3 max-h-[calc(100vh-14rem)] space-y-4 overflow-y-auto pr-1">
         {(productsQuery.data ?? []).map((product) => (
           <article
             key={product.id_producto}
