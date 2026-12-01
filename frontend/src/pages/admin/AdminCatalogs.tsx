@@ -136,7 +136,9 @@ export default function AdminCatalogs() {
   }
 
   const isSaving = createItem.isPending || updateItem.isPending
-  const columns = data && data.length > 0 ? Object.keys(data[0]) : active.fields.map((f) => f.name)
+  const columns = (
+    data && data.length > 0 ? Object.keys(data[0]) : active.fields.map((f) => f.name)
+  ).filter((column) => column !== active.pk)
 
   function columnLabel(column: string): string {
     return active.fields.find((field) => field.name === column)?.label ?? column
@@ -165,38 +167,41 @@ export default function AdminCatalogs() {
 
       {isLoading && <p className="mt-4 text-gray-500 dark:text-gray-400">Cargando...</p>}
 
-      <div className="mt-3 overflow-x-auto rounded-lg bg-white dark:bg-gray-800 shadow">
-        <table className="min-w-full text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-            <tr>
+      <div className="mt-3 max-h-[calc(100vh-14rem)] overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
+        <table className="min-w-full table-auto text-left text-sm">
+          <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+            <tr className="divide-x divide-gray-200 dark:divide-gray-600">
               {columns.map((column) => (
                 <th key={column} className="p-3">
                   {columnLabel(column)}
                 </th>
               ))}
-              <th className="p-3">Acciones</th>
+              <th className="w-0 whitespace-nowrap p-3">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {(data ?? []).map((item) => (
-              <tr key={String(item[active.pk])}>
+              <tr
+                key={String(item[active.pk])}
+                className="divide-x divide-gray-200 dark:divide-gray-600"
+              >
                 {columns.map((column) => (
                   <td key={column} className="p-3">
                     {formatValue(column, item[column])}
                   </td>
                 ))}
-                <td className="p-3">
-                  <div className="flex gap-3">
+                <td className="w-0 whitespace-nowrap p-3">
+                  <div className="flex justify-end gap-3">
                     <button
                       onClick={() => startEdit(item)}
-                      className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
+                      className="rounded bg-purple-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 hover:cursor-pointer"
                     >
                       Editar
                     </button>
                     <button
                       onClick={() => handleDelete(item)}
                       disabled={deleteItem.isPending}
-                      className="text-sm text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-400 disabled:opacity-50"
+                      className="rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 hover:cursor-pointer disabled:opacity-50 disabled:hover:cursor-not-allowed"
                     >
                       Eliminar
                     </button>
@@ -289,7 +294,7 @@ export default function AdminCatalogs() {
                           [field.name]: event.target.value,
                         }))
                       }
-                      className="mt-1 block w-full rounded border p-2 text-gray-900 dark:text-gray-100"
+                      className="mt-1 block w-full rounded border p-2 text-gray-900 dark:text-gray-900"
                       required
                     />
                   </label>

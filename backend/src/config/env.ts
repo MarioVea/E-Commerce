@@ -12,7 +12,7 @@ export const env = {
   supabaseServiceRoleKey: optional('SUPABASE_SERVICE_ROLE_KEY'),
   supabaseProjectId: optional('SUPABASE_PROJECT_ID'),
   adminBootstrapSecret: optional('ADMIN_BOOTSTRAP_SECRET'),
-  corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://localhost:8080')
+  corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5152,http://localhost:8081')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),

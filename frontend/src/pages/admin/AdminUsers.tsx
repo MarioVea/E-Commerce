@@ -202,24 +202,25 @@ export default function AdminUsers() {
         <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-lg bg-white dark:bg-gray-800 shadow">
-        <table className="min-w-full text-left text-sm">
+      <div className="mt-6 max-h-[calc(100vh-11rem)] overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
+        <table className="min-w-full table-auto text-left text-sm">
           <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-            <tr>
-              <th className="p-3">ID</th>
+            <tr className="divide-x divide-gray-200 dark:divide-gray-600">
               <th className="p-3">Nombre</th>
               <th className="p-3">Correo</th>
               <th className="p-3">Tipo</th>
               <th className="p-3">Estado</th>
               <th className="p-3">Cuenta vinculada</th>
               <th className="p-3">Registro</th>
-              <th className="p-3">Acciones</th>
+              <th className="w-0 whitespace-nowrap p-3">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {(usersQuery.data ?? []).map((user) => (
-              <tr key={user.id_usuario}>
-                <td className="p-3">{user.id_usuario}</td>
+              <tr
+                key={user.id_usuario}
+                className="divide-x divide-gray-200 dark:divide-gray-600"
+              >
                 <td className="p-3">
                   {user.nombre} {user.primer_apellido} {user.segundo_apellido ?? ''}
                 </td>
@@ -228,11 +229,11 @@ export default function AdminUsers() {
                 <td className="p-3">{user.estado_usuario?.nombre_estado_usuario ?? '—'}</td>
                 <td className="p-3">{user.auth_id ? 'Sí' : 'No'}</td>
                 <td className="p-3">{user.fecha_creacion}</td>
-                <td className="p-3">
+                <td className="w-0 whitespace-nowrap p-3 text-right">
                   <button
                     type="button"
                     onClick={() => startEdit(user)}
-                    className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
+                    className="rounded bg-purple-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 hover:cursor-pointer"
                   >
                     Editar
                   </button>
@@ -285,7 +286,7 @@ export default function AdminUsers() {
                   <input
                     value={form.nombre}
                     onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   />
                 </label>
@@ -297,7 +298,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, primerApellido: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   />
                 </label>
@@ -309,7 +310,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, segundoApellido: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                   />
                 </label>
 
@@ -321,7 +322,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, fechaNacimiento: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                   />
                 </label>
 
@@ -332,7 +333,7 @@ export default function AdminUsers() {
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     placeholder="correo@ejemplo.com"
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required={!editing}
                   />
                 </label>
@@ -344,7 +345,7 @@ export default function AdminUsers() {
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     placeholder={editing ? 'Dejar en blanco para no cambiar' : ''}
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required={!editing}
                     minLength={6}
                   />
@@ -357,7 +358,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, idTipoUsuario: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   >
                     <option value="">Selecciona un tipo</option>
@@ -376,7 +377,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, idEstadoUsuario: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   >
                     <option value="">Selecciona un estado</option>
