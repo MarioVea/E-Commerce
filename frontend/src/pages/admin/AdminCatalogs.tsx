@@ -165,7 +165,7 @@ export default function AdminCatalogs() {
 
       {isLoading && <p className="mt-4 text-gray-500 dark:text-gray-400">Cargando...</p>}
 
-      <div className="mt-3 overflow-x-auto rounded-lg bg-white dark:bg-gray-800 shadow">
+      <div className="mt-3 max-h-screen overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
             <tr>

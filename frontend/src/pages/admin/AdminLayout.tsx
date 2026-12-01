@@ -32,7 +32,7 @@ export default function AdminLayout() {
         {open ? 'Ocultar menú' : 'Mostrar menú'}
       </button>
 
-      <aside className={`${open ? 'block' : 'hidden'} w-full shrink-0 lg:block lg:w-64`}>
+      <aside className={`${open ? 'block' : 'hidden'} w-full shrink-0 lg:block lg:w-64 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto`}>
         <nav className="space-y-6 rounded-lg bg-white dark:bg-gray-800 p-4 shadow">
           <div>
             <p className="px-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
