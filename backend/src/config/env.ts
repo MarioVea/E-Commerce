@@ -4,6 +4,11 @@ function optional(name: string): string {
   return process.env[name] ?? ''
 }
 
+const corsOrigin = (process.env.CORS_ORIGIN ?? 'http://localhost:5152,http://localhost:8081')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT ?? 4000),
@@ -12,10 +17,8 @@ export const env = {
   supabaseServiceRoleKey: optional('SUPABASE_SERVICE_ROLE_KEY'),
   supabaseProjectId: optional('SUPABASE_PROJECT_ID'),
   adminBootstrapSecret: optional('ADMIN_BOOTSTRAP_SECRET'),
-  corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:5152,http://localhost:8081')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  frontendUrl: optional('FRONTEND_URL') || corsOrigin[0] || 'http://localhost:5152',
+  corsOrigin,
 }
 
 export function isSupabaseConfigured(): boolean {

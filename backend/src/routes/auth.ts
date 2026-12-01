@@ -1,5 +1,10 @@
 import { Router } from 'express'
-import { supabaseAdmin, supabaseAnon } from '../config/supabase'
+import { env } from '../config/env'
+import {
+  createSupabaseAuthClient,
+  supabaseAdmin,
+  supabaseAnon,
+} from '../config/supabase'
 import { requireAuth } from '../middleware/auth'
 import { ApiError, asyncHandler } from '../utils/http'
 import {
@@ -9,7 +14,12 @@ import {
   profileResponse,
   splitFullName,
 } from '../services/users'
-import { loginSchema, registerSchema } from '../validators/auth'
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '../validators/auth'
 
 export const authRouter = Router()
 
@@ -103,6 +113,54 @@ function translateLoginError(error: {
   return new ApiError(401, 'No se pudo iniciar sesión. Inténtalo de nuevo')
 }
 
+function translatePasswordResetError(error: {
+  code?: string
+  message: string
+  status?: number
+}): ApiError {
+  const code = error.code ?? ''
+  const message = error.message.toLowerCase()
+
+  if (code === 'same_password' || message.includes('same password')) {
+    return new ApiError(
+      400,
+      'La nueva contraseña debe ser diferente a la contraseña actual',
+    )
+  }
+
+  if (code === 'weak_password' || message.includes('password')) {
+    return new ApiError(400, 'La contraseña no cumple con los requisitos de seguridad')
+  }
+
+  if (
+    code === 'session_not_found' ||
+    code === 'invalid_jwt' ||
+    message.includes('jwt') ||
+    message.includes('session')
+  ) {
+    return new ApiError(
+      401,
+      'El enlace de recuperación es inválido o expiró. Solicita uno nuevo',
+    )
+  }
+
+  if (
+    code === 'over_request_rate_limit' ||
+    code === 'over_email_send_rate_limit' ||
+    error.status === 429
+  ) {
+    return new ApiError(
+      429,
+      'Demasiados intentos. Espera un momento e inténtalo de nuevo',
+    )
+  }
+
+  return new ApiError(
+    400,
+    'No se pudo actualizar la contraseña. Inténtalo de nuevo',
+  )
+}
+
 authRouter.post(
   '/register',
   asyncHandler(async (req, res) => {
@@ -193,6 +251,80 @@ authRouter.post(
     res.json({
       user: profileResponse(data.user, profile),
       session: data.session,
+    })
+  }),
+)
+
+authRouter.post(
+  '/forgot-password',
+  asyncHandler(async (req, res) => {
+    const { email } = forgotPasswordSchema.parse(req.body)
+    const redirectTo = `${env.frontendUrl.replace(/\/+$/, '')}/reset-password`
+
+    const { error } = await supabaseAnon.auth.resetPasswordForEmail(email, {
+      redirectTo,
+    })
+
+    if (error) {
+      const code = error.code ?? ''
+      const message = error.message.toLowerCase()
+
+      if (
+        code === 'over_request_rate_limit' ||
+        code === 'over_email_send_rate_limit' ||
+        error.status === 429
+      ) {
+        throw new ApiError(
+          429,
+          'Demasiadas solicitudes de recuperación. Espera un momento e inténtalo de nuevo',
+        )
+      }
+
+      const userNotFound =
+        code === 'user_not_found' || message.includes('user not found')
+
+      if (!userNotFound) {
+        console.error('[auth/forgot-password]', error.message)
+        throw new ApiError(
+          502,
+          'No se pudo enviar el correo de recuperación. Inténtalo más tarde',
+        )
+      }
+    }
+
+    res.json({
+      message:
+        'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña',
+    })
+  }),
+)
+
+authRouter.post(
+  '/reset-password',
+  asyncHandler(async (req, res) => {
+    const { accessToken, refreshToken, password } = resetPasswordSchema.parse(req.body)
+    const client = createSupabaseAuthClient()
+
+    const { error: sessionError } = await client.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    })
+
+    if (sessionError) {
+      throw new ApiError(
+        401,
+        'El enlace de recuperación es inválido o expiró. Solicita uno nuevo',
+      )
+    }
+
+    const { error } = await client.auth.updateUser({ password })
+
+    if (error) {
+      throw translatePasswordResetError(error)
+    }
+
+    res.json({
+      message: 'Contraseña actualizada correctamente. Ya puedes iniciar sesión',
     })
   }),
 )

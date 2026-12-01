@@ -82,6 +82,22 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'La contraseña es obligatoria'),
 })
 
+export const forgotPasswordSchema = z.object({
+  email,
+})
+
+export const resetPasswordSchema = z.object({
+  accessToken: z
+    .string()
+    .trim()
+    .min(20, 'El enlace de recuperación no es válido'),
+  refreshToken: z
+    .string()
+    .trim()
+    .min(10, 'El enlace de recuperación no es válido'),
+  password,
+})
+
 export const bootstrapSchema = z.object({
   email,
   password,
