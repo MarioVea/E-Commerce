@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth'
 import { ApiError, asyncHandler } from '../utils/http'
 import {
   createProfile,
+  getOrCreateProfile,
   getProfileByAuthId,
   profileResponse,
   splitFullName,
@@ -53,6 +54,53 @@ function translateRegistrationError(error: {
   }
 
   return new ApiError(400, 'No se pudo crear la cuenta. Inténtalo de nuevo')
+}
+
+function translateLoginError(error: {
+  code?: string
+  message: string
+  status?: number
+}): ApiError {
+  const code = error.code ?? ''
+  const message = error.message.toLowerCase()
+
+  if (
+    code === 'user_banned' ||
+    message.includes('banned') ||
+    message.includes('deshabilitada')
+  ) {
+    return new ApiError(
+      403,
+      'Tu cuenta está deshabilitada. Contacta al equipo de soporte',
+    )
+  }
+
+  if (code === 'email_not_confirmed' || message.includes('email not confirmed')) {
+    return new ApiError(
+      403,
+      'Debes confirmar tu correo electrónico antes de iniciar sesión',
+    )
+  }
+
+  if (
+    code === 'over_request_rate_limit' ||
+    code === 'over_email_send_rate_limit' ||
+    error.status === 429
+  ) {
+    return new ApiError(
+      429,
+      'Demasiados intentos de inicio de sesión. Espera un momento e inténtalo de nuevo',
+    )
+  }
+
+  if (
+    code === 'invalid_credentials' ||
+    message.includes('invalid login credentials')
+  ) {
+    return new ApiError(401, 'Correo o contraseña incorrectos')
+  }
+
+  return new ApiError(401, 'No se pudo iniciar sesión. Inténtalo de nuevo')
 }
 
 authRouter.post(
@@ -125,10 +173,22 @@ authRouter.post(
 
     const { data, error } = await supabaseAnon.auth.signInWithPassword({ email, password })
     if (error) {
-      throw new ApiError(401, error.message)
+      throw translateLoginError(error)
     }
 
-    const profile = await getProfileByAuthId(data.user.id)
+    if (!data.session) {
+      throw new ApiError(401, 'No se pudo iniciar la sesión. Inténtalo de nuevo')
+    }
+
+    const profile = await getOrCreateProfile(data.user)
+    const estado = profile.estado_usuario?.nombre_estado_usuario?.trim().toLowerCase()
+
+    if (estado && estado !== 'activo') {
+      throw new ApiError(
+        403,
+        'Tu cuenta está deshabilitada. Contacta al equipo de soporte',
+      )
+    }
 
     res.json({
       user: profileResponse(data.user, profile),

@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 completado).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 y RF-02 completados).
 
 **Leyenda:**
 
@@ -187,7 +187,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 ## Fase 3.1 — Implementación backend por requisito
 
 - [x] **RF-01** Registro de cliente: validación de datos personales, correo normalizado, contraseña mínima, fecha válida y respuestas de error en español.
-- [ ] **RF-02** Inicio de sesión.
+- [x] **RF-02** Inicio de sesión: correo normalizado, credenciales inválidas, cuenta deshabilitada, límite de intentos y recuperación del perfil en español.
 - [ ] **RF-03** Recuperación de contraseña.
 - [ ] **RF-04** Edición del perfil.
 - [ ] **RF-05** Gestión de direcciones.
