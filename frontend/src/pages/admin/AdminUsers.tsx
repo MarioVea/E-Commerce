@@ -202,22 +202,25 @@ export default function AdminUsers() {
         <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-lg bg-white dark:bg-gray-800 shadow">
-        <table className="min-w-full text-left text-sm">
+      <div className="mt-6 max-h-[calc(100vh-11rem)] overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
+        <table className="min-w-full table-auto text-left text-sm">
           <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-            <tr>
+            <tr className="divide-x divide-gray-200 dark:divide-gray-600">
               <th className="p-3">Nombre</th>
               <th className="p-3">Correo</th>
               <th className="p-3">Tipo</th>
               <th className="p-3">Estado</th>
               <th className="p-3">Cuenta vinculada</th>
               <th className="p-3">Registro</th>
-              <th className="p-3 text-right">Acciones</th>
+              <th className="w-0 whitespace-nowrap p-3">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {(usersQuery.data ?? []).map((user) => (
-              <tr key={user.id_usuario}>
+              <tr
+                key={user.id_usuario}
+                className="divide-x divide-gray-200 dark:divide-gray-600"
+              >
                 <td className="p-3">
                   {user.nombre} {user.primer_apellido} {user.segundo_apellido ?? ''}
                 </td>
@@ -226,7 +229,7 @@ export default function AdminUsers() {
                 <td className="p-3">{user.estado_usuario?.nombre_estado_usuario ?? '—'}</td>
                 <td className="p-3">{user.auth_id ? 'Sí' : 'No'}</td>
                 <td className="p-3">{user.fecha_creacion}</td>
-                <td className="p-3 text-right">
+                <td className="w-0 whitespace-nowrap p-3 text-right">
                   <button
                     type="button"
                     onClick={() => startEdit(user)}

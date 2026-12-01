@@ -16,6 +16,15 @@ const PRODUCT_SELECT = `
   )
 `
 
+/** Profit margin as a percentage of the sale price: (venta - compra) / venta * 100. */
+export function calculateMarginPercentage(
+  precioCompra: number,
+  precioVenta: number,
+): number {
+  if (precioVenta <= 0) return 0
+  return Number((((precioVenta - precioCompra) / precioVenta) * 100).toFixed(2))
+}
+
 function shapeProduct(product: Producto): ProductResponse {
   const variantes = (product.producto_color ?? []).map((variant) => ({
     id_producto_color: variant.id_producto_color,
@@ -175,7 +184,10 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
         disponible: true,
         precio_compra: variant.precio_compra,
         precio_venta: variant.precio_venta,
-        margen_ganancia: variant.precio_venta - variant.precio_compra,
+        margen_ganancia: calculateMarginPercentage(
+          variant.precio_compra,
+          variant.precio_venta,
+        ),
       })
       .select('id_producto_color')
       .single()

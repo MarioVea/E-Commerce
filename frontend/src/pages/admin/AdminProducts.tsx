@@ -193,6 +193,11 @@ export default function AdminProducts() {
 
   const isSaving = createProduct.isPending || updateProduct.isPending
 
+  const precioCompra = Number(form.precio_compra) || 0
+  const precioVenta = Number(form.precio_venta) || 0
+  const margenGanancia =
+    precioVenta > 0 ? ((precioVenta - precioCompra) / precioVenta) * 100 : null
+
   return (
     <section>
       <h1 className="text-2xl font-bold">Administrar productos</h1>
@@ -394,6 +399,28 @@ export default function AdminProducts() {
                       placeholder="Stock inicial"
                       className="rounded border p-3"
                     />
+                    <div className="rounded border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-600 dark:bg-gray-700/50 sm:col-span-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-medium text-gray-600 dark:text-gray-300">
+                          Margen de ganancia
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            margenGanancia !== null && margenGanancia < 0
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-green-600 dark:text-green-400'
+                          }`}
+                        >
+                          {margenGanancia !== null
+                            ? `${margenGanancia.toFixed(2)}%`
+                            : '—'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Calculado como (precio de venta − precio de compra) / precio de
+                        venta × 100.
+                      </p>
+                    </div>
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"

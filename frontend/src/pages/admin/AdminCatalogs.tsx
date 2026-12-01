@@ -151,7 +151,7 @@ export default function AdminCatalogs() {
   }
 
   return (
-    <section className="flex flex-col lg:h-[calc(100vh-8rem)]">
+    <section>
       <h1 className="text-2xl font-bold">{active.label}</h1>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -167,27 +167,30 @@ export default function AdminCatalogs() {
 
       {isLoading && <p className="mt-4 text-gray-500 dark:text-gray-400">Cargando...</p>}
 
-      <div className="mt-3 max-h-[70vh] min-h-0 flex-1 overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow lg:max-h-none">
-        <table className="min-w-full text-left text-sm">
+      <div className="mt-3 max-h-[calc(100vh-14rem)] overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
+        <table className="min-w-full table-auto text-left text-sm">
           <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-            <tr>
+            <tr className="divide-x divide-gray-200 dark:divide-gray-600">
               {columns.map((column) => (
                 <th key={column} className="p-3">
                   {columnLabel(column)}
                 </th>
               ))}
-              <th className="p-3 text-right">Acciones</th>
+              <th className="w-0 whitespace-nowrap p-3">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {(data ?? []).map((item) => (
-              <tr key={String(item[active.pk])}>
+              <tr
+                key={String(item[active.pk])}
+                className="divide-x divide-gray-200 dark:divide-gray-600"
+              >
                 {columns.map((column) => (
                   <td key={column} className="p-3">
                     {formatValue(column, item[column])}
                   </td>
                 ))}
-                <td className="p-3">
+                <td className="w-0 whitespace-nowrap p-3">
                   <div className="flex justify-end gap-3">
                     <button
                       onClick={() => startEdit(item)}
