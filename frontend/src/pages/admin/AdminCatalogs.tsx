@@ -294,7 +294,7 @@ export default function AdminCatalogs() {
                           [field.name]: event.target.value,
                         }))
                       }
-                      className="mt-1 block w-full rounded border p-2 text-gray-900 dark:text-gray-100"
+                      className="mt-1 block w-full rounded border p-2 text-gray-900 dark:text-gray-900"
                       required
                     />
                   </label>

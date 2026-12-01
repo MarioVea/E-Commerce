@@ -292,7 +292,7 @@ export default function AdminProducts() {
         <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
 
-      <div className="mt-3 max-h-[calc(100vh-14rem)] space-y-4 overflow-y-auto pr-1">
+      <div className="mt-3 max-h-[70vh] space-y-4 overflow-y-auto pr-1 lg:max-h-[calc(100vh-20rem)]">
         {filteredProducts.map((product) => (
           <article
             key={product.id_producto}
@@ -480,6 +480,14 @@ export default function AdminProducts() {
                       placeholder="Stock inicial"
                       className={inputClass}
                     />
+                    {!editing && (
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => setImagen(e.target.files?.[0] ?? null)}
+                        className="rounded border border-gray-300 p-2 text-gray-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-[#C0BEC4] dark:text-gray-900"
+                      />
+                    )}
                     <div className="rounded border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-600 dark:bg-gray-700/50 sm:col-span-2">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-medium text-gray-600 dark:text-gray-300">
@@ -502,14 +510,6 @@ export default function AdminProducts() {
                         venta × 100.
                       </p>
                     </div>
-                    {!editing && (
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={(e) => setImagen(e.target.files?.[0] ?? null)}
-                        className="rounded border border-gray-300 p-2 text-gray-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-[#C0BEC4] dark:text-gray-900"
-                      />
-                    )}
                   </>
               </div>
 

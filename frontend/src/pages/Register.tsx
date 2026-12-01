@@ -74,7 +74,7 @@ export default function Register() {
             type="date"
             value={form.fechaNacimiento}
             onChange={(e) => update('fechaNacimiento', e.target.value)}
-            className="mt-1 w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+            className="mt-1 w-full rounded border p-3 text-gray-900 dark:text-gray-900"
           />
         </label>
         <input

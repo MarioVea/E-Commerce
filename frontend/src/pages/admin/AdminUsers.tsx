@@ -286,7 +286,7 @@ export default function AdminUsers() {
                   <input
                     value={form.nombre}
                     onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   />
                 </label>
@@ -298,7 +298,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, primerApellido: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   />
                 </label>
@@ -310,7 +310,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, segundoApellido: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                   />
                 </label>
 
@@ -322,7 +322,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, fechaNacimiento: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                   />
                 </label>
 
@@ -333,7 +333,7 @@ export default function AdminUsers() {
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     placeholder="correo@ejemplo.com"
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required={!editing}
                   />
                 </label>
@@ -345,7 +345,7 @@ export default function AdminUsers() {
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     placeholder={editing ? 'Dejar en blanco para no cambiar' : ''}
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required={!editing}
                     minLength={6}
                   />
@@ -358,7 +358,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, idTipoUsuario: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   >
                     <option value="">Selecciona un tipo</option>
@@ -377,7 +377,7 @@ export default function AdminUsers() {
                     onChange={(e) =>
                       setForm({ ...form, idEstadoUsuario: e.target.value })
                     }
-                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-100"
+                    className="mt-1 block w-full rounded border p-3 text-gray-900 dark:text-gray-900"
                     required
                   >
                     <option value="">Selecciona un estado</option>
