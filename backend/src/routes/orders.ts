@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { asyncHandler } from '../utils/http'
+import { ApiError, asyncHandler } from '../utils/http'
 import {
   cancelOrder,
   createOrder,
@@ -7,9 +7,19 @@ import {
   listOrders,
   returnOrder,
 } from '../services/orders'
-import { createOrderSchema } from '../validators/orders'
+import { createOrderSchema, orderHistoryQuerySchema } from '../validators/orders'
 
 export const ordersRouter = Router()
+
+function parseOrderId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador del pedido no es válido')
+  }
+
+  return id
+}
 
 ordersRouter.post(
   '/',
@@ -23,7 +33,8 @@ ordersRouter.post(
 ordersRouter.get(
   '/',
   asyncHandler(async (req, res) => {
-    const orders = await listOrders(req.user!, false)
+    const { estado } = orderHistoryQuerySchema.parse(req.query)
+    const orders = await listOrders(req.user!, false, { estado })
     res.json(orders)
   }),
 )
@@ -31,7 +42,7 @@ ordersRouter.get(
 ordersRouter.get(
   '/:id',
   asyncHandler(async (req, res) => {
-    const order = await getOrderForUser(req.user!, Number(req.params.id), false)
+    const order = await getOrderForUser(req.user!, parseOrderId(req.params.id), false)
     res.json(order)
   }),
 )
@@ -39,7 +50,7 @@ ordersRouter.get(
 ordersRouter.post(
   '/:id/cancel',
   asyncHandler(async (req, res) => {
-    const order = await cancelOrder(req.user!, Number(req.params.id), false)
+    const order = await cancelOrder(req.user!, parseOrderId(req.params.id), false)
     res.json(order)
   }),
 )
@@ -47,7 +58,7 @@ ordersRouter.post(
 ordersRouter.post(
   '/:id/return',
   asyncHandler(async (req, res) => {
-    const order = await returnOrder(req.user!, Number(req.params.id), false)
+    const order = await returnOrder(req.user!, parseOrderId(req.params.id), false)
     res.json(order)
   }),
 )

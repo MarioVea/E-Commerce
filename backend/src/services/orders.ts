@@ -7,14 +7,26 @@ import { lookups } from './lookups'
 
 const ORDER_SELECT = `
   id_venta, id_estado_venta, id_usuario, total_venta,
+  subtotal, impuestos, descuento, costo_envio,
+  id_direccion_envio, envio_destinatario, envio_telefono, envio_direccion,
+  envio_ciudad, envio_provincia, envio_codigo_postal, envio_pais,
+  id_metodo_envio, id_metodo_pago, id_cupon, id_promocion,
+  transportista, numero_guia,
   fecha_envio, fecha_entrega, fecha_cancelacion, fecha_devolucion, fecha_creacion,
   estado_venta ( id_estado, nombre_estado ),
+  metodo_envio ( id_metodo_envio, nombre ),
+  metodo_pago ( id_metodo_pago, nombre ),
+  cupon ( id_cupon, codigo ),
   usuario ( id_usuario, nombre, primer_apellido, segundo_apellido ),
   venta_detalle (
     id_venta_detalle, id_venta, id_producto, id_producto_color, cantidad, precio, subtotal,
     producto ( id_producto, nombre_producto, imagen_url )
   )
 `
+
+export interface OrderHistoryFilters {
+  estado?: string
+}
 
 function today(): string {
   return new Date().toISOString().slice(0, 10)
@@ -24,6 +36,10 @@ function shapeOrder(order: Venta): Venta {
   return {
     ...order,
     total_venta: Number(order.total_venta),
+    subtotal: Number(order.subtotal ?? 0),
+    impuestos: Number(order.impuestos ?? 0),
+    descuento: Number(order.descuento ?? 0),
+    costo_envio: Number(order.costo_envio ?? 0),
     venta_detalle: (order.venta_detalle ?? []).map((detail: VentaDetalle) => ({
       ...detail,
       precio: Number(detail.precio),
@@ -40,20 +56,30 @@ export async function getOrder(id: number): Promise<Venta> {
     .maybeSingle()
 
   if (error) throw new ApiError(500, error.message)
-  if (!data) throw new ApiError(404, 'Order not found')
+  if (!data) throw new ApiError(404, 'Pedido no encontrado')
 
   return shapeOrder(data as unknown as Venta)
 }
 
-export async function listOrders(user: User, isAdmin: boolean): Promise<Venta[]> {
+export async function listOrders(
+  user: User,
+  isAdmin: boolean,
+  filters: OrderHistoryFilters = {},
+): Promise<Venta[]> {
   let query = supabaseAdmin
     .from('venta')
     .select(ORDER_SELECT)
     .order('fecha_creacion', { ascending: false })
+    .order('id_venta', { ascending: false })
 
   if (!isAdmin) {
     const profile = await getOrCreateProfile(user)
     query = query.eq('id_usuario', profile.id_usuario)
+  }
+
+  if (filters.estado) {
+    const estadoId = await lookups.estadoVenta(filters.estado)
+    query = query.eq('id_estado_venta', estadoId)
   }
 
   const { data, error } = await query
@@ -72,7 +98,7 @@ export async function getOrderForUser(
   if (!isAdmin) {
     const profile = await getOrCreateProfile(user)
     if (order.id_usuario !== profile.id_usuario) {
-      throw new ApiError(403, 'This order does not belong to you')
+      throw new ApiError(403, 'Este pedido no pertenece a tu cuenta')
     }
   }
 
@@ -86,7 +112,7 @@ export interface OrderItemInput {
 
 export async function createOrder(user: User, items: OrderItemInput[]): Promise<Venta> {
   if (items.length === 0) {
-    throw new ApiError(400, 'Cart is empty')
+    throw new ApiError(400, 'El carrito está vacío')
   }
 
   const profile = await getOrCreateProfile(user)
@@ -122,7 +148,10 @@ export async function createOrder(user: User, items: OrderItemInput[]): Promise<
     const variant = variantMap.get(item.id_producto_color)
 
     if (!variant || !variant.disponible) {
-      throw new ApiError(400, `Product variant ${item.id_producto_color} is not available`)
+      throw new ApiError(
+        400,
+        `La variante del producto ${item.id_producto_color} no está disponible`,
+      )
     }
 
     const stock = (variant.inventario ?? []).reduce(
@@ -133,7 +162,7 @@ export async function createOrder(user: User, items: OrderItemInput[]): Promise<
     if (stock < item.cantidad) {
       throw new ApiError(
         400,
-        `Insufficient stock for variant ${item.id_producto_color}`,
+        `No hay stock suficiente para la variante ${item.id_producto_color}`,
       )
     }
 
@@ -191,7 +220,7 @@ export async function cancelOrder(
   const state = order.estado_venta?.nombre_estado
 
   if (state !== 'Pendiente' && state !== 'Pagada') {
-    throw new ApiError(400, 'This order can no longer be cancelled')
+    throw new ApiError(400, 'Este pedido ya no puede cancelarse')
   }
 
   const estadoCancelada = await lookups.estadoVenta('Cancelada')
@@ -220,7 +249,7 @@ export async function returnOrder(
   const state = order.estado_venta?.nombre_estado
 
   if (state !== 'Entregada') {
-    throw new ApiError(400, 'Only delivered orders can be returned')
+    throw new ApiError(400, 'Solo los pedidos entregados pueden devolverse')
   }
 
   const estadoDevuelta = await lookups.estadoVenta('Devuelta')

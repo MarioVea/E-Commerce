@@ -1,5 +1,14 @@
 import { z } from 'zod'
 
+const ORDER_STATES = [
+  'Pendiente',
+  'Pagada',
+  'Enviada',
+  'Entregada',
+  'Cancelada',
+  'Devuelta',
+] as const
+
 export const createOrderSchema = z.object({
   items: z
     .array(
@@ -8,9 +17,13 @@ export const createOrderSchema = z.object({
         cantidad: z.coerce.number().int().positive(),
       }),
     )
-    .min(1, 'Cart is empty'),
+    .min(1, 'El carrito está vacío'),
 })
 
 export const updateOrderStatusSchema = z.object({
-  estado: z.enum(['Pendiente', 'Pagada', 'Enviada', 'Entregada', 'Cancelada', 'Devuelta']),
+  estado: z.enum(ORDER_STATES),
+})
+
+export const orderHistoryQuerySchema = z.object({
+  estado: z.enum(ORDER_STATES).optional(),
 })

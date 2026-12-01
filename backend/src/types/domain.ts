@@ -105,12 +105,33 @@ export interface Venta {
   id_estado_venta: number
   id_usuario: number
   total_venta: string | number
+  subtotal?: string | number
+  impuestos?: string | number
+  descuento?: string | number
+  costo_envio?: string | number
+  id_direccion_envio?: number | null
+  envio_destinatario?: string | null
+  envio_telefono?: string | null
+  envio_direccion?: string | null
+  envio_ciudad?: string | null
+  envio_provincia?: string | null
+  envio_codigo_postal?: string | null
+  envio_pais?: string | null
+  id_metodo_envio?: number | null
+  id_metodo_pago?: number | null
+  id_cupon?: number | null
+  id_promocion?: number | null
+  transportista?: string | null
+  numero_guia?: string | null
   fecha_envio: string | null
   fecha_entrega: string | null
   fecha_cancelacion: string | null
   fecha_devolucion: string | null
   fecha_creacion: string
   estado_venta?: { id_estado: number; nombre_estado: string }
+  metodo_envio?: { id_metodo_envio: number; nombre: string } | null
+  metodo_pago?: { id_metodo_pago: number; nombre: string } | null
+  cupon?: { id_cupon: number; codigo: string } | null
   usuario?: {
     id_usuario: number
     nombre: string

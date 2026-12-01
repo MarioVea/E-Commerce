@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-05 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-06 completados).
 
 **Leyenda:**
 
@@ -191,7 +191,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-03** Recuperación de contraseña: solicitud de enlace por correo y restablecimiento con sesión de recuperación, con mensajes en español y URL de retorno configurable.
 - [x] **RF-04** Edición del perfil: endpoint protegido `PATCH /account/profile`, validación de nombres, apellidos y fecha de nacimiento, con recálculo de edad y mensajes en español.
 - [x] **RF-05** Gestión de direcciones: listado, alta, edición, eliminación lógica y dirección predeterminada, con validación de datos y aislamiento por usuario.
-- [ ] **RF-06** Historial de pedidos.
+- [x] **RF-06** Historial de pedidos: listado cronológico con detalle, estado, totales, envío, pago y filtro opcional por estado.
 - [ ] **RF-07** Catálogo por categorías.
 - [ ] **RF-08** Búsqueda por nombre.
 - [ ] **RF-09** Filtros de productos.
