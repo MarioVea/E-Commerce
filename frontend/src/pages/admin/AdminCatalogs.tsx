@@ -149,7 +149,7 @@ export default function AdminCatalogs() {
   }
 
   return (
-    <section>
+    <section className="flex flex-col lg:h-[calc(100vh-8rem)]">
       <h1 className="text-2xl font-bold">{active.label}</h1>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -165,9 +165,9 @@ export default function AdminCatalogs() {
 
       {isLoading && <p className="mt-4 text-gray-500 dark:text-gray-400">Cargando...</p>}
 
-      <div className="mt-3 max-h-screen overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
+      <div className="mt-3 max-h-[70vh] min-h-0 flex-1 overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow lg:max-h-none">
         <table className="min-w-full text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+          <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
             <tr>
               {columns.map((column) => (
                 <th key={column} className="p-3">
