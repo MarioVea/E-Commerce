@@ -230,7 +230,7 @@ export default function AdminUsers() {
                   <button
                     type="button"
                     onClick={() => startEdit(user)}
-                    className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
+                    className="rounded bg-purple-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 hover:cursor-pointer"
                   >
                     Editar
                   </button>
