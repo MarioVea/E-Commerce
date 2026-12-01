@@ -22,10 +22,20 @@ export const createProductSchema = z.object({
   variantes: z.array(variantSchema).optional(),
 })
 
+export const updateVariantSchema = z.object({
+  id_producto_color: z.coerce.number().int().positive(),
+  id_color: z.coerce.number().int().positive(),
+  id_talla: z.coerce.number().int().positive(),
+  precio_compra: z.coerce.number().min(0).default(0),
+  precio_venta: z.coerce.number().min(0).default(0),
+  stock: z.coerce.number().int().min(0).default(0),
+})
+
 export const updateProductSchema = z.object({
   nombre_producto: z.string().min(2).optional(),
   descripcion_producto: z.string().optional(),
   id_tipo: z.coerce.number().int().positive().optional(),
   imagen_url: z.string().url().nullable().optional(),
   activo: z.boolean().optional(),
+  variante: updateVariantSchema.optional(),
 })

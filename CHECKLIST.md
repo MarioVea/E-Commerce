@@ -1,0 +1,271 @@
+# Checklist de implementación — Requisitos funcionales y migraciones
+
+**Fecha de creación:** 2026-12-01  
+**Última actualización:** 2026-12-01  
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Endpoints y pantallas pendientes.
+
+**Leyenda:**
+
+- `[x]` Completado
+- `[ ]` Pendiente
+- `[~]` En curso
+
+---
+
+## Fase 0 — Análisis y planificación
+
+- [x] Leer `requisitos_funcionales.md` (RF-01 a RF-38).
+- [x] Revisar las migraciones existentes en `supabase/migrations/`.
+- [x] Identificar las tablas y columnas actuales.
+- [x] Comparar cada requisito con la capacidad real de la base de datos.
+- [x] Detectar requisitos soportados, parciales y no soportados.
+- [x] Detectar el riesgo de las políticas RLS actuales.
+- [x] Definir el alcance de la migración.
+- [x] Excluir RF-23 (compra como invitado).
+- [x] Confirmar soporte mediante formulario para usuarios registrados e invitados.
+- [x] Confirmar que se mantienen los roles actuales (`cliente`/`administrador`).
+- [x] Confirmar que el endurecimiento de RLS irá en una migración separada.
+- [x] Confirmar RF-38 como descuento automático de inventario.
+- [x] Definir el orden de implementación y despliegue.
+
+---
+
+## Fase 1 — Migración funcional
+
+**Archivo creado:**
+
+```text
+supabase/migrations/20261201120000_agregar_requisitos_funcionales_faltantes.sql
+```
+
+### Catálogo y productos — RF-09, RF-10
+
+- [x] Crear tabla `marca`.
+- [x] Añadir `producto.id_marca` con FK `ON DELETE SET NULL`.
+- [x] Crear índice `producto(activo, id_tipo)`.
+- [x] Crear índice `producto_color(precio_venta)`.
+- [x] Activar extensión `pg_trgm`.
+- [x] Crear índice GIN para búsqueda por nombre y descripción.
+- [x] Crear vista `vw_producto_popularidad`.
+
+### Reseñas y lista de deseos — RF-12, RF-13, RF-14
+
+- [x] Crear tabla `resena`.
+- [x] Añadir restricción de calificación entre 1 y 5.
+- [x] Añadir unicidad por producto y usuario.
+- [x] Crear tabla `lista_deseos`.
+- [x] Crear índices por producto y usuario.
+
+### Direcciones, envío y pago — RF-19, RF-20, RF-21
+
+- [x] Crear tabla `direccion`.
+- [x] Añadir índice único parcial para una dirección predeterminada por usuario.
+- [x] Crear tabla `metodo_envio`.
+- [x] Crear tabla `metodo_pago`.
+- [x] Añadir `venta.id_direccion_envio`.
+- [x] Añadir snapshot de dirección de envío a `venta`.
+- [x] Añadir `venta.id_metodo_envio` y `venta.costo_envio`.
+- [x] Añadir `venta.id_metodo_pago`.
+- [x] Añadir `venta.transportista` y `venta.numero_guia`.
+
+### Cupones y promociones — RF-18, RF-34
+
+- [x] Crear tabla `cupon`.
+- [x] Crear tabla `promocion`.
+- [x] Crear tabla `promocion_producto`.
+- [x] Crear tabla `cupon_uso`.
+- [x] Añadir `venta.id_cupon`, `venta.id_promocion` y `venta.descuento`.
+
+### Devoluciones y reembolsos — RF-26
+
+- [x] Crear tabla `solicitud_devolucion`.
+- [x] Crear tabla `devolucion_detalle`.
+- [x] Definir estados: `pendiente`, `aprobada`, `rechazada`, `recibida`, `reembolsada`.
+- [x] Añadir índices por venta, usuario y estado.
+
+### Historial de estados — RF-24, RF-32
+
+- [x] Crear tabla `venta_estado_historial`.
+- [x] Crear trigger de registro de cambios de estado.
+- [x] Rellenar el historial de pedidos existentes.
+- [x] Crear índice por venta y fecha.
+
+### Formulario de soporte — RF-27
+
+- [x] Crear tabla `solicitud_soporte`.
+- [x] Permitir `id_usuario` nullable para invitados.
+- [x] Exigir nombre y correo de contacto.
+- [x] Añadir restricción para solicitudes sin usuario.
+- [x] Definir estados: `nuevo`, `en_revision`, `respondido`, `cerrado`.
+- [x] Crear índices por usuario, venta, estado y fecha.
+
+### Totales, impuestos y envío — RF-37
+
+- [x] Añadir `venta.subtotal`.
+- [x] Añadir `venta.impuestos`.
+- [x] Añadir `venta.descuento`.
+- [x] Añadir `venta.costo_envio`.
+- [x] Crear tabla `configuracion_impuesto`.
+- [x] Ajustar `fn_venta_total` para incluir impuestos, envío y descuento.
+- [x] Crear trigger de recálculo del total.
+- [x] Rellenar pedidos existentes con valores por defecto.
+
+### RF-38 — Descuento automático de inventario
+
+- [x] Crear función `fn_ajustar_stock_variante`.
+- [x] Implementar bloqueo `FOR UPDATE` para evitar condiciones de carrera.
+- [x] Crear trigger `fn_venta_detalle_stock` para INSERT.
+- [x] Crear trigger `fn_venta_detalle_stock` para DELETE.
+- [x] Crear trigger `fn_venta_detalle_stock` para UPDATE de cantidad o variante.
+- [x] Ignorar detalles con `id_producto_color = NULL`.
+- [x] Evitar descuentos en ventas canceladas o devueltas.
+- [x] Evitar doble reposición al borrar detalles de ventas ya canceladas.
+- [x] Crear trigger `fn_venta_estado_stock` para cancelaciones y devoluciones.
+- [x] Reponer stock al pasar a `Cancelada` o `Devuelta`.
+- [x] Volver a descontar si el pedido sale de esos estados.
+- [x] Lanzar excepción y revertir la transacción si no hay stock suficiente.
+
+### Reportes — RF-35
+
+- [x] Crear vista `vw_ventas_diarias`.
+- [x] Crear vista `vw_ventas_por_estado`.
+- [x] Crear vista `vw_productos_mas_vendidos`.
+- [x] Crear vista `vw_resumen_ventas`.
+
+### RLS básico de tablas nuevas
+
+- [x] Habilitar RLS en todas las tablas nuevas.
+- [x] Crear políticas básicas de lectura y escritura.
+- [x] Crear políticas de propietario para direcciones, deseos y soporte.
+- [x] Crear políticas de autor para reseñas.
+- [x] Crear políticas de administrador para catálogos y configuraciones.
+
+---
+
+## Fase 2 — Migración de endurecimiento de RLS
+
+**Archivo creado:**
+
+```text
+supabase/migrations/20261201130000_endurecer_politicas_rls.sql
+```
+
+- [x] Crear función `public.is_admin()`.
+- [x] Reemplazar políticas `escritura_autenticada_*`.
+- [x] Restringir escritura de catálogos a administradores.
+- [x] Mantener lectura pública de catálogos y productos activos.
+- [x] Restringir `usuario` al propio perfil.
+- [x] Restringir `venta` y `venta_detalle` a los pedidos del propietario.
+- [x] Restringir direcciones, deseos, devoluciones y soporte al propietario.
+- [x] Permitir lectura pública solo de reseñas aprobadas.
+- [x] Revocar escritura directa a `anon`.
+- [x] Verificar que el backend sigue funcionando con `service_role`.
+
+---
+
+## Fase 3 — Cambios en backend
+
+- [x] Eliminar `decrementStock` de `createOrder`.
+- [x] Eliminar `incrementStock` de `cancelOrder`.
+- [x] Eliminar `incrementStock` de `returnOrder`.
+- [x] Eliminar la reposición manual de `updateOrderStatus`.
+- [x] Mantener la validación previa de stock en `createOrder`.
+- [ ] Crear endpoints de direcciones.
+- [ ] Crear endpoints de métodos de envío y pago.
+- [ ] Crear endpoint público `POST /support`.
+- [ ] Asociar usuario autenticado a la solicitud de soporte.
+- [ ] Exigir nombre y correo a invitados.
+- [ ] Crear endpoints de reseñas.
+- [ ] Crear endpoints de lista de deseos.
+- [ ] Crear endpoints de cupones y promociones.
+- [ ] Crear endpoints de devoluciones y reembolsos.
+- [ ] Crear endpoints de reportes.
+- [ ] Actualizar validadores y tipos TypeScript.
+
+---
+
+## Fase 4 — Cambios en frontend
+
+- [ ] Pantalla de direcciones en el perfil.
+- [ ] Selector de dirección en el checkout.
+- [ ] Selector de método de envío.
+- [ ] Selector de método de pago.
+- [ ] Campo de cupón en el checkout.
+- [ ] Formulario público de soporte.
+- [ ] Formulario de reseñas en detalle de producto.
+- [ ] Botón de lista de deseos.
+- [ ] Pantalla de solicitud de devolución.
+- [ ] Panel de administración para cupones y promociones.
+- [ ] Panel de administración para solicitudes de soporte.
+- [ ] Panel de administración para devoluciones.
+- [ ] Dashboard de reportes.
+
+---
+
+## Fase 5 — Pruebas
+
+- [x] Ejecutar `supabase db reset` en local.
+- [x] Probar creación de dirección.
+- [ ] Probar snapshot de dirección en pedido.
+- [ ] Probar cupón y uso único.
+- [ ] Probar reseña con calificación inválida.
+- [x] Probar lista de deseos.
+- [x] Probar solicitud de devolución parcial.
+- [ ] Probar formulario de soporte como registrado.
+- [x] Probar formulario de soporte como invitado.
+- [x] Probar descuento automático de stock.
+- [x] Probar cancelación y reposición de stock.
+- [x] Probar devolución sin doble reposición.
+- [x] Probar venta sin stock suficiente.
+- [x] Probar historial de estados.
+- [x] Probar recálculo de totales con impuestos y envío.
+- [x] Validar políticas RLS con usuario propietario y usuario ajeno.
+- [ ] Regenerar tipos TypeScript de Supabase.
+- [x] Ejecutar `npm run typecheck` en backend.
+- [x] Ejecutar `npm run typecheck` en frontend.
+- [x] Ejecutar `supabase db lint` sin errores.
+
+---
+
+## Fase 6 — Despliegue
+
+- [x] Revisar `supabase db diff` contra la base remota.
+- [x] Confirmado con el usuario: no se requieren respaldos de la base de datos.
+- [x] Desplegar backend sin ajustes manuales de inventario.
+- [x] Aplicar migración funcional.
+- [x] Aplicar migración de RLS.
+- [x] Confirmar que las migraciones aparecen aplicadas en remoto.
+- [x] Verificar salud del backend y catálogos nuevos en producción.
+- [ ] Verificar creación de pedido en producción.
+- [ ] Verificar cancelación y devolución en producción.
+- [ ] Verificar formulario de soporte en producción.
+
+---
+
+## Trabajo previo completado en el repositorio
+
+Estas tareas ya estaban terminadas antes de la migración:
+
+- [x] Filtros por cliente, producto y fecha en pedidos, devoluciones y cancelaciones.
+- [x] Componente compartido `OrderFilters`.
+- [x] Contenedor con scroll en pedidos, devoluciones y cancelaciones.
+- [x] Botón para limpiar filtros en productos.
+- [x] Frontend de desarrollo movido al puerto `5152`.
+- [x] Docker del frontend movido al puerto `8081`.
+- [x] Actualización de CORS y documentación de puertos.
+- [x] Commit `8416b1a` con los cambios anteriores.
+
+---
+
+## Notas de la implementación
+
+- Se corrigió `supabase/seed.sql` para crear la talla y los colores base si no existen, permitiendo `supabase db reset` en local.
+- Las migraciones se aplicaron en local con Supabase CLI.
+- Se probaron los triggers de inventario, el historial de estados, los totales y las políticas RLS.
+- El backend ya no ajusta el inventario manualmente; lo hacen los triggers de la base de datos.
+- El backend actualizado se desplegó en el contenedor `ecommerce-backend` antes de aplicar las migraciones, evitando el doble descuento de inventario.
+- Las dos migraciones se aplicaron a la base remota (proyecto `uetoeesorjhtdwjpilxt`) y `supabase migration list --remote` las reporta aplicadas.
+- `supabase db lint --remote` no reportó errores.
+- Los catálogos nuevos (`metodo_envio`, `metodo_pago`, `configuracion_impuesto`, `marca`) responden correctamente en producción y `GET /products` devuelve `200`.
+- No se requieren respaldos de la base de datos por indicación del usuario.
+- Pendiente: pruebas funcionales en producción de creación de pedido, cancelación, devolución y soporte.

@@ -34,8 +34,11 @@ export interface AuthResponse {
 
 export interface ProductVariant {
   id_producto_color: number
+  id_color: number
+  id_talla: number
   color: string | null
   talla: string | null
+  precio_compra: number
   precio_venta: number
   stock: number
   disponible: boolean
@@ -120,6 +123,9 @@ export interface Talla {
 export interface Proveedor {
   id_proveedor: number
   nombre_proveedor: string
+  numero_telefono: string | null
+  direccion: string | null
+  correo_electronico: string | null
   activo: boolean
 }
 

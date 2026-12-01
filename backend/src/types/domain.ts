@@ -102,8 +102,11 @@ export interface Venta {
 
 export interface ProductVariantResponse {
   id_producto_color: number
+  id_color: number
+  id_talla: number
   color: string | null
   talla: string | null
+  precio_compra: number
   precio_venta: number
   stock: number
   disponible: boolean

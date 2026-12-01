@@ -16,11 +16,23 @@ const PRODUCT_SELECT = `
   )
 `
 
+/** Profit margin as a percentage of the sale price: (venta - compra) / venta * 100. */
+export function calculateMarginPercentage(
+  precioCompra: number,
+  precioVenta: number,
+): number {
+  if (precioVenta <= 0) return 0
+  return Number((((precioVenta - precioCompra) / precioVenta) * 100).toFixed(2))
+}
+
 function shapeProduct(product: Producto): ProductResponse {
   const variantes = (product.producto_color ?? []).map((variant) => ({
     id_producto_color: variant.id_producto_color,
+    id_color: variant.id_color,
+    id_talla: variant.producto_talla?.id_talla ?? 0,
     color: variant.color?.nombre_color ?? null,
     talla: variant.producto_talla?.talla?.clave_talla ?? null,
+    precio_compra: Number(variant.precio_compra),
     precio_venta: Number(variant.precio_venta),
     stock: (variant.inventario ?? []).reduce((sum, row) => sum + Number(row.stock), 0),
     disponible: variant.disponible,
@@ -175,7 +187,10 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
         disponible: true,
         precio_compra: variant.precio_compra,
         precio_venta: variant.precio_venta,
-        margen_ganancia: variant.precio_venta - variant.precio_compra,
+        margen_ganancia: calculateMarginPercentage(
+          variant.precio_compra,
+          variant.precio_venta,
+        ),
       })
       .select('id_producto_color')
       .single()
@@ -198,6 +213,15 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
   return getProduct(Number(product.id_producto))
 }
 
+export interface UpdateVariantInput {
+  id_producto_color: number
+  id_color: number
+  id_talla: number
+  precio_compra: number
+  precio_venta: number
+  stock: number
+}
+
 export async function updateProduct(
   id: number,
   input: {
@@ -206,6 +230,7 @@ export async function updateProduct(
     id_tipo?: number
     imagen_url?: string | null
     activo?: boolean
+    variante?: UpdateVariantInput
   },
 ): Promise<ProductResponse> {
   const patch: Record<string, unknown> = {}
@@ -230,7 +255,101 @@ export async function updateProduct(
     if (!data) throw new ApiError(404, 'Product not found')
   }
 
+  if (input.variante) {
+    await updateProductVariant(id, input.variante)
+  }
+
   return getProduct(id)
+}
+
+async function updateProductVariant(
+  productId: number,
+  input: UpdateVariantInput,
+): Promise<void> {
+  const { data: current, error: currentError } = await supabaseAdmin
+    .from('producto_color')
+    .select('id_producto_color, id_producto, id_producto_talla')
+    .eq('id_producto_color', input.id_producto_color)
+    .eq('id_producto', productId)
+    .maybeSingle()
+
+  if (currentError) throw new ApiError(500, currentError.message)
+  if (!current) throw new ApiError(404, 'La variante no pertenece al producto')
+
+  const { data: existingTalla, error: tallaQueryError } = await supabaseAdmin
+    .from('producto_talla')
+    .select('id_producto_talla')
+    .eq('id_producto', productId)
+    .eq('id_talla', input.id_talla)
+    .maybeSingle()
+
+  if (tallaQueryError) throw new ApiError(500, tallaQueryError.message)
+
+  let productoTallaId: number
+
+  if (existingTalla) {
+    productoTallaId = Number(existingTalla.id_producto_talla)
+  } else {
+    const { data: createdTalla, error: tallaError } = await supabaseAdmin
+      .from('producto_talla')
+      .insert({ id_producto: productId, id_talla: input.id_talla })
+      .select('id_producto_talla')
+      .single()
+
+    if (tallaError) throw new ApiError(400, tallaError.message)
+    productoTallaId = Number(createdTalla.id_producto_talla)
+  }
+
+  const { error: colorError } = await supabaseAdmin
+    .from('producto_color')
+    .update({
+      id_producto_talla: productoTallaId,
+      id_color: input.id_color,
+      precio_compra: input.precio_compra,
+      precio_venta: input.precio_venta,
+      margen_ganancia: calculateMarginPercentage(
+        input.precio_compra,
+        input.precio_venta,
+      ),
+    })
+    .eq('id_producto_color', input.id_producto_color)
+
+  if (colorError) {
+    if (colorError.code === '23505') {
+      throw new ApiError(409, 'Ya existe una variante con ese color y talla')
+    }
+    throw new ApiError(400, colorError.message)
+  }
+
+  const { data: inventory, error: inventoryError } = await supabaseAdmin
+    .from('inventario')
+    .select('id_inventario')
+    .eq('id_producto_color', input.id_producto_color)
+    .order('id_inventario')
+    .limit(1)
+    .maybeSingle()
+
+  if (inventoryError) throw new ApiError(500, inventoryError.message)
+
+  if (inventory) {
+    const { error: stockError } = await supabaseAdmin
+      .from('inventario')
+      .update({ stock: input.stock })
+      .eq('id_inventario', inventory.id_inventario)
+
+    if (stockError) throw new ApiError(400, stockError.message)
+    return
+  }
+
+  const provider = await getOrCreateDemoProvider()
+  const { error: stockError } = await supabaseAdmin.from('inventario').insert({
+    id_producto_color: input.id_producto_color,
+    id_proveedor: provider,
+    stock: input.stock,
+    minimo: 0,
+  })
+
+  if (stockError) throw new ApiError(400, stockError.message)
 }
 
 export async function deactivateProduct(id: number): Promise<ProductResponse> {
