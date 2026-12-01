@@ -176,7 +176,7 @@ export default function AdminCatalogs() {
                   {columnLabel(column)}
                 </th>
               ))}
-              <th className="p-3">Acciones</th>
+              <th className="p-3 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -188,7 +188,7 @@ export default function AdminCatalogs() {
                   </td>
                 ))}
                 <td className="p-3">
-                  <div className="flex gap-3">
+                  <div className="flex justify-end gap-3">
                     <button
                       onClick={() => startEdit(item)}
                       className="rounded bg-purple-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 hover:cursor-pointer"

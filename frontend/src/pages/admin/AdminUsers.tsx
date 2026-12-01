@@ -212,7 +212,7 @@ export default function AdminUsers() {
               <th className="p-3">Estado</th>
               <th className="p-3">Cuenta vinculada</th>
               <th className="p-3">Registro</th>
-              <th className="p-3">Acciones</th>
+              <th className="p-3 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -226,7 +226,7 @@ export default function AdminUsers() {
                 <td className="p-3">{user.estado_usuario?.nombre_estado_usuario ?? '—'}</td>
                 <td className="p-3">{user.auth_id ? 'Sí' : 'No'}</td>
                 <td className="p-3">{user.fecha_creacion}</td>
-                <td className="p-3">
+                <td className="p-3 text-right">
                   <button
                     type="button"
                     onClick={() => startEdit(user)}
