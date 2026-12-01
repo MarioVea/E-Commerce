@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
 import { ApiError } from '../utils/http'
 import type { Usuario } from '../types/domain'
+import type { UpdateProfileInput } from '../validators/account'
 import type {
   CreateAdminUserInput,
   UpdateAdminUserInput,
@@ -81,6 +82,34 @@ export async function createProfile(
 
   if (error) {
     throw new ApiError(400, error.message)
+  }
+
+  return data as Usuario
+}
+
+export async function updateProfileByAuthId(
+  authId: string,
+  input: UpdateProfileInput,
+): Promise<Usuario> {
+  const { data, error } = await supabaseAdmin
+    .from('usuario')
+    .update({
+      nombre: input.nombre,
+      primer_apellido: input.primerApellido,
+      segundo_apellido: input.segundoApellido ?? null,
+      fecha_nacimiento: input.fechaNacimiento ?? null,
+      edad: calculateAge(input.fechaNacimiento),
+    })
+    .eq('auth_id', authId)
+    .select(USER_SELECT)
+    .single()
+
+  if (error) {
+    if (error.code === 'PGRST116') {
+      throw new ApiError(404, 'Perfil no encontrado')
+    }
+
+    throw new ApiError(400, 'No se pudo actualizar el perfil. Inténtalo de nuevo')
   }
 
   return data as Usuario
