@@ -1,6 +1,13 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../services/api'
 import type { Order } from '../../types'
+import OrderFilters, {
+  EMPTY_ORDER_FILTERS,
+  filterOrders,
+  hasActiveOrderFilters,
+  type OrderFilterState,
+} from './OrderFilters'
 
 interface AdminReturnsProps {
   estado: 'Devuelta' | 'Cancelada'
@@ -9,6 +16,7 @@ interface AdminReturnsProps {
 export default function AdminReturns({ estado }: AdminReturnsProps) {
   const isReturn = estado === 'Devuelta'
   const titulo = isReturn ? 'Devoluciones' : 'Cancelaciones'
+  const [filters, setFilters] = useState<OrderFilterState>(EMPTY_ORDER_FILTERS)
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-returns'],
@@ -20,23 +28,35 @@ export default function AdminReturns({ estado }: AdminReturnsProps) {
 
   if (isLoading) return <p className="text-gray-500 dark:text-gray-400">Cargando {titulo.toLowerCase()}...</p>
 
-  const orders = (data ?? []).filter(
-    (order) => order.estado_venta?.nombre_estado === estado,
+  const orders = filterOrders(
+    (data ?? []).filter((order) => order.estado_venta?.nombre_estado === estado),
+    filters,
+    (order) => (isReturn ? order.fecha_devolucion : order.fecha_cancelacion) ?? order.fecha_creacion,
   )
 
   return (
     <section>
       <h1 className="text-2xl font-bold">{titulo}</h1>
 
-      {orders.length === 0 && (
-        <p className="mt-4 text-gray-600 dark:text-gray-300">
-          {isReturn
-            ? 'No hay devoluciones registradas.'
-            : 'No hay cancelaciones registradas.'}
+      <OrderFilters value={filters} onChange={setFilters} />
+
+      {orders.length > 0 && (
+        <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+          Mostrando {orders.length} registros
         </p>
       )}
 
-      <div className="mt-6 space-y-4">
+      {orders.length === 0 && (
+        <p className="mt-4 text-gray-600 dark:text-gray-300">
+          {hasActiveOrderFilters(filters)
+            ? `No hay ${titulo.toLowerCase()} que coincidan con los filtros.`
+            : isReturn
+              ? 'No hay devoluciones registradas.'
+              : 'No hay cancelaciones registradas.'}
+        </p>
+      )}
+
+      <div className="mt-6 max-h-[70vh] space-y-4 overflow-y-auto pr-1 lg:max-h-[calc(100vh-20rem)]">
         {orders.map((order) => (
           <article key={order.id_venta} className="rounded-lg bg-white dark:bg-gray-800 p-5 shadow">
             <div className="flex flex-wrap items-center justify-between gap-2">

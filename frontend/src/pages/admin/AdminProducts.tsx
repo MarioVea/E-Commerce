@@ -288,6 +288,18 @@ export default function AdminProducts() {
         </select>
       </div>
 
+      {(filters.nombre || filters.color || filters.talla) && (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => setFilters({ nombre: '', color: '', talla: '' })}
+            className="rounded border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      )}
+
       {error && !isModalOpen && (
         <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
