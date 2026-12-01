@@ -20,4 +20,11 @@
   .dark ::after {
     border-color: theme('colors.gray.700');
   }
+
+  .dark input:not([type='checkbox']):not([type='radio']),
+  .dark select,
+  .dark textarea {
+    background-color: #c0bec4;
+    @apply text-gray-900;
+  }
 }

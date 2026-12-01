@@ -4,7 +4,7 @@ import { api } from '../../services/api'
 import type { Color, Product, Talla, TipoProducto } from '../../types'
 
 const inputClass =
-  'rounded border border-gray-300 bg-white p-3 text-gray-900 transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-gray-200 dark:text-gray-900'
+  'rounded border border-gray-300 bg-white p-3 text-gray-900 transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-[#C0BEC4] dark:text-gray-900'
 
 export default function AdminProducts() {
   const queryClient = useQueryClient()
@@ -507,7 +507,7 @@ export default function AdminProducts() {
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         onChange={(e) => setImagen(e.target.files?.[0] ?? null)}
-                        className="rounded border border-gray-300 p-2 text-gray-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-gray-200 dark:text-gray-900"
+                        className="rounded border border-gray-300 p-2 text-gray-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-[#C0BEC4] dark:text-gray-900"
                       />
                     )}
                   </>
