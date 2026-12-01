@@ -206,7 +206,6 @@ export default function AdminUsers() {
         <table className="min-w-full text-left text-sm">
           <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
             <tr>
-              <th className="p-3">ID</th>
               <th className="p-3">Nombre</th>
               <th className="p-3">Correo</th>
               <th className="p-3">Tipo</th>
@@ -219,7 +218,6 @@ export default function AdminUsers() {
           <tbody className="divide-y">
             {(usersQuery.data ?? []).map((user) => (
               <tr key={user.id_usuario}>
-                <td className="p-3">{user.id_usuario}</td>
                 <td className="p-3">
                   {user.nombre} {user.primer_apellido} {user.segundo_apellido ?? ''}
                 </td>

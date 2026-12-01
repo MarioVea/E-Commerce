@@ -136,7 +136,9 @@ export default function AdminCatalogs() {
   }
 
   const isSaving = createItem.isPending || updateItem.isPending
-  const columns = data && data.length > 0 ? Object.keys(data[0]) : active.fields.map((f) => f.name)
+  const columns = (
+    data && data.length > 0 ? Object.keys(data[0]) : active.fields.map((f) => f.name)
+  ).filter((column) => column !== active.pk)
 
   function columnLabel(column: string): string {
     return active.fields.find((field) => field.name === column)?.label ?? column
