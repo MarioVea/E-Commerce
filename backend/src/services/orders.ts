@@ -4,7 +4,6 @@ import { ApiError } from '../utils/http'
 import type { Venta, VentaDetalle } from '../types/domain'
 import { getOrCreateProfile } from './users'
 import { lookups } from './lookups'
-import { decrementStock, incrementStock } from './inventory'
 
 const ORDER_SELECT = `
   id_venta, id_estado_venta, id_usuario, total_venta,
@@ -177,9 +176,8 @@ export async function createOrder(user: User, items: OrderItemInput[]): Promise<
     throw new ApiError(400, detailError.message)
   }
 
-  for (const item of items) {
-    await decrementStock(item.id_producto_color, item.cantidad)
-  }
+  // El stock se descuenta automáticamente desde la base de datos mediante
+  // los triggers de inventario (RF-38).
 
   return getOrder(Number(sale.id_venta))
 }
@@ -208,11 +206,7 @@ export async function cancelOrder(
 
   if (error) throw new ApiError(400, error.message)
 
-  for (const detail of order.venta_detalle ?? []) {
-    if (detail.id_producto_color) {
-      await incrementStock(detail.id_producto_color, detail.cantidad)
-    }
-  }
+  // El stock se repone automáticamente desde la base de datos (RF-38).
 
   return getOrder(id)
 }
@@ -241,17 +235,13 @@ export async function returnOrder(
 
   if (error) throw new ApiError(400, error.message)
 
-  for (const detail of order.venta_detalle ?? []) {
-    if (detail.id_producto_color) {
-      await incrementStock(detail.id_producto_color, detail.cantidad)
-    }
-  }
+  // El stock se repone automáticamente desde la base de datos (RF-38).
 
   return getOrder(id)
 }
 
 export async function updateOrderStatus(id: number, estado: string): Promise<Venta> {
-  const order = await getOrder(id)
+  await getOrder(id)
   const estadoId = await lookups.estadoVenta(estado)
 
   const patch: Record<string, unknown> = { id_estado_venta: estadoId }
@@ -268,19 +258,7 @@ export async function updateOrderStatus(id: number, estado: string): Promise<Ven
 
   if (error) throw new ApiError(400, error.message)
 
-  // Restore stock only when transitioning from a non-cancelled/non-returned state.
-  const previous = order.estado_venta?.nombre_estado
-  if (
-    (estado === 'Cancelada' || estado === 'Devuelta') &&
-    previous !== 'Cancelada' &&
-    previous !== 'Devuelta'
-  ) {
-    for (const detail of order.venta_detalle ?? []) {
-      if (detail.id_producto_color) {
-        await incrementStock(detail.id_producto_color, detail.cantidad)
-      }
-    }
-  }
+  // La reposición de stock la realiza el trigger de estado de venta (RF-38).
 
   return getOrder(id)
 }
