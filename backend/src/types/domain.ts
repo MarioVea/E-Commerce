@@ -69,6 +69,26 @@ export interface Usuario {
   estado_usuario?: { id_estado_usuario: number; nombre_estado_usuario: string }
 }
 
+export interface Direccion {
+  id_direccion: number
+  id_usuario: number
+  alias: string
+  destinatario: string
+  telefono: string
+  calle: string
+  numero: string | null
+  colonia: string | null
+  ciudad: string
+  provincia: string | null
+  codigo_postal: string
+  pais: string
+  referencia: string | null
+  predeterminada: boolean
+  activo: boolean
+  fecha_creacion: string
+  fecha_actualizacion: string
+}
+
 export interface VentaDetalle {
   id_venta_detalle: number
   id_venta: number
