@@ -12,6 +12,49 @@ import { loginSchema, registerSchema } from '../validators/auth'
 
 export const authRouter = Router()
 
+function translateRegistrationError(error: {
+  code?: string
+  message: string
+  status?: number
+}): ApiError {
+  const code = error.code ?? ''
+  const message = error.message.toLowerCase()
+
+  if (
+    code === 'email_exists' ||
+    code === 'user_already_exists' ||
+    message.includes('already registered') ||
+    message.includes('already been registered')
+  ) {
+    return new ApiError(409, 'Ya existe una cuenta con este correo electrónico')
+  }
+
+  if (
+    code === 'weak_password' ||
+    message.includes('password') ||
+    message.includes('contraseña')
+  ) {
+    return new ApiError(400, 'La contraseña no cumple con los requisitos de seguridad')
+  }
+
+  if (
+    code === 'over_email_send_rate_limit' ||
+    code === 'over_request_rate_limit' ||
+    error.status === 429
+  ) {
+    return new ApiError(
+      429,
+      'Demasiados intentos de registro. Espera un momento e inténtalo de nuevo',
+    )
+  }
+
+  if (code === 'validation_failed' || code === 'invalid_email') {
+    return new ApiError(400, 'Revisa los datos de la cuenta e inténtalo de nuevo')
+  }
+
+  return new ApiError(400, 'No se pudo crear la cuenta. Inténtalo de nuevo')
+}
+
 authRouter.post(
   '/register',
   asyncHandler(async (req, res) => {
@@ -31,7 +74,7 @@ authRouter.post(
     })
 
     if (error) {
-      throw new ApiError(400, error.message)
+      throw translateRegistrationError(error)
     }
 
     try {
@@ -45,10 +88,13 @@ authRouter.post(
         },
         'customer',
       )
-    } catch (profileError) {
+    } catch {
       // Avoid orphan auth users if the profile could not be created.
       await supabaseAdmin.auth.admin.deleteUser(data.user.id)
-      throw profileError
+      throw new ApiError(
+        400,
+        'No se pudo completar el registro. Revisa tus datos e inténtalo de nuevo',
+      )
     }
 
     const { data: login, error: loginError } = await supabaseAnon.auth.signInWithPassword({
@@ -57,7 +103,10 @@ authRouter.post(
     })
 
     if (loginError) {
-      throw new ApiError(400, loginError.message)
+      throw new ApiError(
+        401,
+        'La cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión manualmente',
+      )
     }
 
     const profile = await getProfileByAuthId(data.user.id)

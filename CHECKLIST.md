@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Endpoints y pantallas pendientes.
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 completado).
 
 **Leyenda:**
 
@@ -181,6 +181,48 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [ ] Crear endpoints de devoluciones y reembolsos.
 - [ ] Crear endpoints de reportes.
 - [ ] Actualizar validadores y tipos TypeScript.
+
+---
+
+## Fase 3.1 — Implementación backend por requisito
+
+- [x] **RF-01** Registro de cliente: validación de datos personales, correo normalizado, contraseña mínima, fecha válida y respuestas de error en español.
+- [ ] **RF-02** Inicio de sesión.
+- [ ] **RF-03** Recuperación de contraseña.
+- [ ] **RF-04** Edición del perfil.
+- [ ] **RF-05** Gestión de direcciones.
+- [ ] **RF-06** Historial de pedidos.
+- [ ] **RF-07** Catálogo por categorías.
+- [ ] **RF-08** Búsqueda por nombre.
+- [ ] **RF-09** Filtros de productos.
+- [ ] **RF-10** Ordenamiento de productos.
+- [ ] **RF-11** Detalle de producto.
+- [ ] **RF-12** Lectura de reseñas.
+- [ ] **RF-13** Escritura de reseñas.
+- [ ] **RF-14** Lista de deseos.
+- [ ] **RF-15** Agregar al carrito.
+- [ ] **RF-16** Quitar del carrito.
+- [ ] **RF-17** Cambiar cantidad en el carrito.
+- [ ] **RF-18** Cupones.
+- [ ] **RF-19** Dirección de envío en checkout.
+- [ ] **RF-20** Método de envío en checkout.
+- [ ] **RF-21** Método de pago en checkout.
+- [ ] **RF-22** Confirmación de compra.
+- [ ] **RF-24** Rastreo de pedido.
+- [ ] **RF-25** Cancelación de pedido.
+- [ ] **RF-26** Devoluciones y reembolsos.
+- [ ] **RF-27** Soporte a clientes.
+- [ ] **RF-28** Administración de productos.
+- [ ] **RF-29** Administración de tipos de producto.
+- [ ] **RF-30** Administración de inventario.
+- [ ] **RF-31** Administración de pedidos.
+- [ ] **RF-32** Cambio de estado de pedido.
+- [ ] **RF-33** Administración de clientes.
+- [ ] **RF-34** Cupones y promociones.
+- [ ] **RF-35** Reportes de ventas.
+- [ ] **RF-36** Administración de usuarios y roles.
+- [ ] **RF-37** Cálculo de totales, impuestos y envío.
+- [ ] **RF-38** Descuento automático de inventario.
 
 ---
 
