@@ -3,6 +3,7 @@ import { ApiError } from '../utils/http'
 import type { Producto, ProductResponse } from '../types/domain'
 import { getIdByValue, lookups } from './lookups'
 import { getOrCreateDemoProvider } from './inventory'
+import { getReviewSummary } from './reviews'
 import type { ProductOrder } from '../validators/products'
 
 const PRODUCT_SELECT = `
@@ -63,6 +64,8 @@ function shapeProduct(product: Producto): ProductResponse {
     precio_max: priceMax,
     stock,
     disponible: variantes.some((variant) => variant.disponible && variant.stock > 0),
+    calificacion_promedio: 0,
+    total_resenas: 0,
     variantes,
   }
 }
@@ -324,7 +327,10 @@ export async function getProduct(
   if (error) throw new ApiError(500, error.message)
   if (!data) throw new ApiError(404, 'Producto no encontrado')
 
-  return shapeProduct(data as unknown as Producto)
+  const product = shapeProduct(data as unknown as Producto)
+  const resumen = await getReviewSummary(id)
+
+  return { ...product, ...resumen }
 }
 
 export interface CreateProductInput {

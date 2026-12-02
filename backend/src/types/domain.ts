@@ -190,5 +190,27 @@ export interface ProductResponse {
   precio_max: number
   stock: number
   disponible: boolean
+  calificacion_promedio: number
+  total_resenas: number
   variantes: ProductVariantResponse[]
+}
+
+export interface ReviewResponse {
+  id_resena: number
+  id_producto: number
+  autor: string
+  calificacion: number
+  comentario: string | null
+  fecha_creacion: string
+}
+
+export interface ReviewSummary {
+  calificacion_promedio: number
+  total_resenas: number
+}
+
+export interface ProductReviewsResponse {
+  id_producto: number
+  resumen: ReviewSummary
+  resenas: ReviewResponse[]
 }

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { ApiError, asyncHandler } from '../utils/http'
 import { getProduct, listProducts } from '../services/products'
+import { listProductReviews } from '../services/reviews'
 import { productListQuerySchema } from '../validators/products'
 
 export const productsRouter = Router()
@@ -26,6 +27,19 @@ productsRouter.get(
       orden: query.orden,
     })
     res.json(products)
+  }),
+)
+
+productsRouter.get(
+  '/:id/reviews',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new ApiError(400, 'El identificador del producto no es válido')
+    }
+
+    const reviews = await listProductReviews(id)
+    res.json(reviews)
   }),
 )
 
