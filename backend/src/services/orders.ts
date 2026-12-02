@@ -1,7 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
 import { ApiError } from '../utils/http'
-import type { Venta, VentaDetalle } from '../types/domain'
+import type { Direccion, Venta, VentaDetalle } from '../types/domain'
 import { getOrCreateProfile } from './users'
 import { lookups } from './lookups'
 import { applyCoupon, findCouponByCode } from './coupons'
@@ -210,16 +210,112 @@ export async function priceCart(
   return { items: pricedItems, subtotal }
 }
 
+export interface CreateOrderOptions {
+  codigoCupon?: string
+  idDireccionEnvio?: number
+}
+
+export interface ShippingSnapshot {
+  id_direccion_envio: number | null
+  envio_destinatario: string | null
+  envio_telefono: string | null
+  envio_direccion: string | null
+  envio_ciudad: string | null
+  envio_provincia: string | null
+  envio_codigo_postal: string | null
+  envio_pais: string | null
+}
+
+export function buildShippingSnapshot(
+  address: Direccion | null,
+): ShippingSnapshot {
+  if (!address) {
+    return {
+      id_direccion_envio: null,
+      envio_destinatario: null,
+      envio_telefono: null,
+      envio_direccion: null,
+      envio_ciudad: null,
+      envio_provincia: null,
+      envio_codigo_postal: null,
+      envio_pais: null,
+    }
+  }
+
+  const street = [address.calle, address.numero].filter(Boolean).join(' ')
+  const addressLine = [street, address.colonia].filter(Boolean).join(', ')
+
+  return {
+    id_direccion_envio: address.id_direccion,
+    envio_destinatario: address.destinatario,
+    envio_telefono: address.telefono,
+    envio_direccion: addressLine,
+    envio_ciudad: address.ciudad,
+    envio_provincia: address.provincia,
+    envio_codigo_postal: address.codigo_postal,
+    envio_pais: address.pais,
+  }
+}
+
+async function resolveShippingAddress(
+  idUsuario: number,
+  idDireccion?: number,
+): Promise<Direccion | null> {
+  if (idDireccion) {
+    const { data, error } = await supabaseAdmin
+      .from('direccion')
+      .select('*')
+      .eq('id_direccion', idDireccion)
+      .eq('id_usuario', idUsuario)
+      .eq('activo', true)
+      .maybeSingle()
+
+    if (error) {
+      throw new ApiError(500, 'No se pudo consultar la dirección de envío')
+    }
+
+    if (!data) {
+      throw new ApiError(
+        400,
+        'La dirección de envío no existe o no pertenece a tu cuenta',
+      )
+    }
+
+    return data as Direccion
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('direccion')
+    .select('*')
+    .eq('id_usuario', idUsuario)
+    .eq('activo', true)
+    .eq('predeterminada', true)
+    .maybeSingle()
+
+  if (error) {
+    throw new ApiError(500, 'No se pudo consultar la dirección de envío')
+  }
+
+  return (data as Direccion | null) ?? null
+}
+
 export async function createOrder(
   user: User,
   items: OrderItemInput[],
-  codigoCupon?: string,
+  options: CreateOrderOptions = {},
 ): Promise<Venta> {
   const priced = await priceCart(items)
   const profile = await getOrCreateProfile(user)
   const estadoPendiente = await lookups.estadoVenta('Pendiente')
+  const address = await resolveShippingAddress(
+    profile.id_usuario,
+    options.idDireccionEnvio,
+  )
+  const shipping = buildShippingSnapshot(address)
 
-  const coupon = codigoCupon ? await findCouponByCode(codigoCupon) : null
+  const coupon = options.codigoCupon
+    ? await findCouponByCode(options.codigoCupon)
+    : null
   const application = coupon ? applyCoupon(coupon, priced.items) : null
 
   const { data: sale, error: saleError } = await supabaseAdmin
@@ -231,6 +327,7 @@ export async function createOrder(
       descuento: application?.descuento ?? 0,
       total_venta: application?.total ?? priced.subtotal,
       id_cupon: coupon?.id_cupon ?? null,
+      ...shipping,
     })
     .select('id_venta')
     .single()

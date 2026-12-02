@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-18 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-19 completados).
 
 **Leyenda:**
 
@@ -204,7 +204,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-16** Quitar del carrito: `removeItem` elimina la variante del carrito local y el cambio se persiste; el backend rechaza carritos vacíos o variantes no disponibles.
 - [x] **RF-17** Cambiar cantidad en el carrito: `updateQuantity` limita la cantidad entre 1 y el stock disponible, elimina la línea al llegar a cero y el checkout revalida cantidades y existencias.
 - [x] **RF-18** Cupones: validación pública de código, cálculo de descuento porcentual o fijo, monto mínimo, vigencia, usos máximos y alcance por producto o categoría; aplicación del cupón al pedido con registro de uso y actualización de contadores.
-- [ ] **RF-19** Dirección de envío en checkout.
+- [x] **RF-19** Dirección de envío en checkout: selección de dirección propia activa, uso automático de la predeterminada y snapshot de destinatario, teléfono, dirección, ciudad, provincia, código postal y país en la venta.
 - [ ] **RF-20** Método de envío en checkout.
 - [ ] **RF-21** Método de pago en checkout.
 - [ ] **RF-22** Confirmación de compra.

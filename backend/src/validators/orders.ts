@@ -31,6 +31,11 @@ const couponCodeSchema = z
 export const createOrderSchema = z.object({
   items: orderItemsSchema,
   codigo_cupon: couponCodeSchema.optional(),
+  id_direccion_envio: z.coerce
+    .number()
+    .int('La dirección de envío debe ser un número entero')
+    .positive('La dirección de envío no es válida')
+    .optional(),
 })
 
 export const couponValidationSchema = z.object({
