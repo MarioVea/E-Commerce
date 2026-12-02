@@ -134,6 +134,22 @@ export interface VentaEstadoHistorial {
   estado_venta?: { id_estado: number; nombre_estado: string }
 }
 
+export interface SolicitudSoporte {
+  id_solicitud: number
+  id_usuario: number | null
+  id_venta: number | null
+  nombre_contacto: string
+  correo_contacto: string
+  asunto: string
+  mensaje: string
+  estado: 'nuevo' | 'en_revision' | 'respondido' | 'cerrado'
+  respuesta: string | null
+  fecha_creacion: string
+  fecha_actualizacion: string
+  fecha_respuesta: string | null
+  atendido_por: number | null
+}
+
 export interface DevolucionDetalle {
   id_devolucion_detalle: number
   id_solicitud: number

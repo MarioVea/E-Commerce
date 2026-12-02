@@ -3,7 +3,7 @@ import express from 'express'
 import helmet from 'helmet'
 import morgan from 'morgan'
 import { env, isSupabaseConfigured } from './config/env'
-import { requireAuth } from './middleware/auth'
+import { optionalAuth, requireAuth } from './middleware/auth'
 import { requireRole } from './middleware/requireRole'
 import { errorHandler, notFound } from './middleware/errorHandler'
 import { adminPublicRouter, adminRouter } from './routes/admin'
@@ -16,6 +16,7 @@ import { ordersRouter } from './routes/orders'
 import { paymentsRouter } from './routes/payments'
 import { productsRouter } from './routes/products'
 import { shippingRouter } from './routes/shipping'
+import { supportRouter } from './routes/support'
 
 const app = express()
 
@@ -39,6 +40,7 @@ app.use('/brands', brandsRouter)
 app.use('/coupons', couponsRouter)
 app.use('/shipping-methods', shippingRouter)
 app.use('/payment-methods', paymentsRouter)
+app.use('/support', optionalAuth, supportRouter)
 app.use('/account', requireAuth, accountRouter)
 app.use('/orders', requireAuth, ordersRouter)
 app.use('/admin', adminPublicRouter)

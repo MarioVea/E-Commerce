@@ -13,6 +13,8 @@ import {
   updateProfileByAuthId,
 } from '../services/users'
 import { listUserReturns } from '../services/returns'
+import { listUserSupportRequests } from '../services/support'
+import { supportListQuerySchema } from '../validators/support'
 import {
   addWishlistItem,
   listWishlist,
@@ -115,6 +117,15 @@ accountRouter.get(
   asyncHandler(async (req, res) => {
     const returns = await listUserReturns(req.user!)
     res.json(returns)
+  }),
+)
+
+accountRouter.get(
+  '/support',
+  asyncHandler(async (req, res) => {
+    const filters = supportListQuerySchema.parse(req.query)
+    const requests = await listUserSupportRequests(req.user!, filters)
+    res.json(requests)
   }),
 )
 

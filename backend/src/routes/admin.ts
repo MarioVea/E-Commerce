@@ -9,10 +9,19 @@ import { updateOrderStatusSchema } from '../validators/orders'
 import {
   createAdminUser,
   createProfile,
+  getOrCreateProfile,
   listUsersWithEmail,
   splitFullName,
   updateAdminUser,
 } from '../services/users'
+import {
+  listSupportRequests,
+  respondSupportRequest,
+} from '../services/support'
+import {
+  respondSupportSchema,
+  supportListQuerySchema,
+} from '../validators/support'
 import {
   createAdminUserSchema,
   updateAdminUserSchema,
@@ -222,6 +231,38 @@ adminRouter.get(
   asyncHandler(async (_req, res) => {
     const orders = await listOrdersByStates(['Cancelada', 'Devuelta'])
     res.json(orders)
+  }),
+)
+
+/* ------------------------------------------------------------------ */
+/* Soporte a clientes                                                  */
+/* ------------------------------------------------------------------ */
+
+adminRouter.get(
+  '/support',
+  asyncHandler(async (req, res) => {
+    const filters = supportListQuerySchema.parse(req.query)
+    res.json(await listSupportRequests(filters))
+  }),
+)
+
+adminRouter.patch(
+  '/support/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new ApiError(400, 'El identificador de la solicitud no es válido')
+    }
+
+    const input = respondSupportSchema.parse(req.body)
+    const profile = await getOrCreateProfile(req.user!)
+    const request = await respondSupportRequest(id, input, profile.id_usuario)
+
+    res.json({
+      message: 'Respuesta de soporte registrada correctamente',
+      solicitud: request,
+    })
   }),
 )
 
