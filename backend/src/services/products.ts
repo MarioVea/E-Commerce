@@ -84,6 +84,7 @@ export interface ProductListParams {
   talla?: string
   idTalla?: number
   disponible?: boolean
+  activo?: boolean
   orden?: ProductOrder
 }
 
@@ -230,7 +231,9 @@ export async function listProducts(
     .select(PRODUCT_SELECT)
     .order('id_producto', { ascending: true })
 
-  if (!params.includeInactive) {
+  if (params.activo !== undefined) {
+    query = query.eq('activo', params.activo)
+  } else if (!params.includeInactive) {
     query = query.eq('activo', true)
   }
 

@@ -4,7 +4,11 @@ import { supabaseAdmin } from '../config/supabase'
 import { upload } from '../middleware/upload'
 import { ApiError, asyncHandler } from '../utils/http'
 import { bootstrapSchema } from '../validators/auth'
-import { createProductSchema, updateProductSchema } from '../validators/products'
+import {
+  adminProductListQuerySchema,
+  createProductSchema,
+  updateProductSchema,
+} from '../validators/products'
 import { updateOrderStatusSchema } from '../validators/orders'
 import {
   createAdminUser,
@@ -48,6 +52,16 @@ import {
   updateCatalogItem,
 } from '../services/catalogs'
 import { uploadProductImage } from '../services/storage'
+
+function parseProductId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador del producto no es válido')
+  }
+
+  return id
+}
 
 /** Public routes: only the first-admin bootstrap. */
 export const adminPublicRouter = Router()
@@ -129,16 +143,60 @@ adminPublicRouter.post(
 
 adminRouter.get(
   '/products',
-  asyncHandler(async (_req, res) => {
-    const products = await listProducts({ includeInactive: true })
-    res.json(products)
+  asyncHandler(async (req, res) => {
+    const {
+      q,
+      tipo,
+      id_tipo,
+      marca,
+      id_marca,
+      precio_min,
+      precio_max,
+      color,
+      id_color,
+      talla,
+      id_talla,
+      disponible,
+      activo,
+      orden,
+      include_inactive,
+      page,
+      limit,
+    } = adminProductListQuerySchema.parse(req.query)
+
+    const products = await listProducts({
+      q,
+      tipo,
+      idTipo: id_tipo,
+      marca,
+      idMarca: id_marca,
+      precioMin: precio_min,
+      precioMax: precio_max,
+      color,
+      idColor: id_color,
+      talla,
+      idTalla: id_talla,
+      disponible,
+      activo,
+      orden,
+      includeInactive: include_inactive === 'true',
+    })
+
+    const total = products.length
+    const start = (page - 1) * limit
+    const paged = products.slice(start, start + limit)
+
+    res.setHeader('X-Total-Count', String(total))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(paged)
   }),
 )
 
 adminRouter.get(
   '/products/:id',
   asyncHandler(async (req, res) => {
-    const product = await getProduct(Number(req.params.id), true)
+    const product = await getProduct(parseProductId(req.params.id), true)
     res.json(product)
   }),
 )
@@ -151,7 +209,7 @@ adminRouter.post(
       try {
         req.body.variantes = JSON.parse(req.body.variantes)
       } catch {
-        throw new ApiError(400, 'Invalid variantes JSON')
+        throw new ApiError(400, 'El formato de las variantes no es válido')
       }
     }
 
@@ -170,7 +228,7 @@ adminRouter.put(
   '/products/:id',
   asyncHandler(async (req, res) => {
     const input = updateProductSchema.parse(req.body)
-    const product = await updateProduct(Number(req.params.id), input)
+    const product = await updateProduct(parseProductId(req.params.id), input)
     res.json(product)
   }),
 )
@@ -180,11 +238,13 @@ adminRouter.post(
   upload.single('imagen'),
   asyncHandler(async (req, res) => {
     if (!req.file) {
-      throw new ApiError(400, 'Image file is required')
+      throw new ApiError(400, 'La imagen es obligatoria')
     }
 
     const imagen_url = await uploadProductImage(req.file)
-    const product = await updateProduct(Number(req.params.id), { imagen_url })
+    const product = await updateProduct(parseProductId(req.params.id), {
+      imagen_url,
+    })
     res.json(product)
   }),
 )
@@ -192,7 +252,7 @@ adminRouter.post(
 adminRouter.delete(
   '/products/:id',
   asyncHandler(async (req, res) => {
-    const product = await deactivateProduct(Number(req.params.id))
+    const product = await deactivateProduct(parseProductId(req.params.id))
     res.json(product)
   }),
 )
