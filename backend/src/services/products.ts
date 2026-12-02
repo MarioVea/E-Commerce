@@ -81,17 +81,37 @@ export async function listProducts(params: {
     query = query.eq('id_tipo', tipoId)
   }
 
-  if (params.q) {
-    const q = params.q.replace(/[%,()]/g, ' ').trim()
-    if (q) {
-      query = query.or(`nombre_producto.ilike.%${q}%,descripcion_producto.ilike.%${q}%`)
-    }
+  const searchTerm = normalizeSearchTerm(params.q)
+
+  if (params.q?.trim()) {
+    if (!searchTerm) return []
+
+    query = query.or(
+      `nombre_producto.ilike.%${searchTerm}%,descripcion_producto.ilike.%${searchTerm}%`,
+    )
   }
 
   const { data, error } = await query
   if (error) throw new ApiError(500, error.message)
 
   return ((data ?? []) as unknown as Producto[]).map(shapeProduct)
+}
+
+/**
+ * Cleans a user search term before it is used inside a PostgREST `or` filter.
+ * Removes wildcard and filter separators so the term cannot alter the query.
+ */
+export function normalizeSearchTerm(value?: string): string | undefined {
+  if (!value) return undefined
+
+  const term = value
+    .normalize('NFC')
+    .replace(/[%_,()"'\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100)
+
+  return term || undefined
 }
 
 export async function getProduct(id: number): Promise<ProductResponse> {

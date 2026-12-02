@@ -1,7 +1,11 @@
 import { z } from 'zod'
 
 export const productListQuerySchema = z.object({
-  q: z.string().trim().optional(),
+  q: z
+    .string()
+    .trim()
+    .max(100, 'La búsqueda no puede superar los 100 caracteres')
+    .optional(),
   tipo: z.string().trim().min(1, 'La categoría no es válida').optional(),
   id_tipo: z.coerce
     .number()
