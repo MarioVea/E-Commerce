@@ -134,6 +134,51 @@ export interface VentaEstadoHistorial {
   estado_venta?: { id_estado: number; nombre_estado: string }
 }
 
+export interface DevolucionDetalle {
+  id_devolucion_detalle: number
+  id_solicitud: number
+  id_venta_detalle: number
+  cantidad: number
+  monto: number
+  venta_detalle?: {
+    id_venta_detalle: number
+    id_producto: number
+    cantidad: number
+    precio: number
+    subtotal: number
+    producto?: {
+      id_producto: number
+      nombre_producto: string
+      imagen_url: string | null
+    }
+  }
+}
+
+export interface SolicitudDevolucion {
+  id_solicitud: number
+  id_venta: number
+  id_usuario: number
+  motivo: string
+  descripcion: string | null
+  estado: 'pendiente' | 'aprobada' | 'rechazada' | 'recibida' | 'reembolsada'
+  monto_solicitado: number
+  monto_reembolsado: number
+  metodo_reembolso: string | null
+  referencia_reembolso: string | null
+  fecha_solicitud: string
+  fecha_resolucion: string | null
+  fecha_reembolso: string | null
+  notas: string | null
+  fecha_actualizacion: string
+  detalle?: DevolucionDetalle[]
+  venta?: {
+    id_venta: number
+    total_venta: number
+    fecha_creacion: string
+    estado_venta?: { id_estado: number; nombre_estado: string }
+  }
+}
+
 export interface OrderTrackingResponse {
   id_venta: number
   numero_pedido: string

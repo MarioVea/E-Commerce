@@ -12,6 +12,7 @@ import {
   profileResponse,
   updateProfileByAuthId,
 } from '../services/users'
+import { listUserReturns } from '../services/returns'
 import {
   addWishlistItem,
   listWishlist,
@@ -108,6 +109,14 @@ function parseProductId(raw: string): number {
 
   return id
 }
+
+accountRouter.get(
+  '/returns',
+  asyncHandler(async (req, res) => {
+    const returns = await listUserReturns(req.user!)
+    res.json(returns)
+  }),
+)
 
 accountRouter.get(
   '/wishlist',

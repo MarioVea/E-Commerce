@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-25 completados; RF-23 excluido).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-26 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -210,7 +210,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-22** Confirmación de compra: respuesta con mensaje, número de pedido, fecha de confirmación, resumen de artículos y totales, y detalle completo del pedido con envío, pago y cupón.
 - [x] **RF-24** Rastreo de pedido: endpoint de seguimiento con número de pedido, estado actual, fechas, transportista, guía e historial de estados ordenado cronológicamente; el historial también se incluye en el detalle del pedido.
 - [x] **RF-25** Cancelación de pedido: solo pedidos `Pendiente` o `Pagada`, validación de propiedad, mensajes claros por estado, control de concurrencia y reposición de stock automática por trigger.
-- [ ] **RF-26** Devoluciones y reembolsos.
+- [x] **RF-26** Devoluciones y reembolsos: solicitud por pedido entregado con motivo, detalle por producto, cantidades y monto calculado; listado de solicitudes del cliente y control de solicitudes activas duplicadas.
 - [ ] **RF-27** Soporte a clientes.
 - [ ] **RF-28** Administración de productos.
 - [ ] **RF-29** Administración de tipos de producto.

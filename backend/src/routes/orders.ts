@@ -10,6 +10,8 @@ import {
   returnOrder,
 } from '../services/orders'
 import { createOrderSchema, orderHistoryQuerySchema } from '../validators/orders'
+import { createReturnSchema } from '../validators/returns'
+import { createReturnRequest } from '../services/returns'
 
 export const ordersRouter = Router()
 
@@ -66,6 +68,20 @@ ordersRouter.get(
   asyncHandler(async (req, res) => {
     const order = await getOrderForUser(req.user!, parseOrderId(req.params.id), false)
     res.json(order)
+  }),
+)
+
+ordersRouter.post(
+  '/:id/returns',
+  asyncHandler(async (req, res) => {
+    const id = parseOrderId(req.params.id)
+    const input = createReturnSchema.parse(req.body)
+    const request = await createReturnRequest(req.user!, id, input)
+
+    res.status(201).json({
+      message: 'Solicitud de devolución creada correctamente',
+      solicitud: request,
+    })
   }),
 )
 
