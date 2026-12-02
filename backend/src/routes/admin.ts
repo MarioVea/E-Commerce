@@ -53,6 +53,14 @@ import {
   updateCatalogItem,
 } from '../services/catalogs'
 import { uploadProductImage } from '../services/storage'
+import {
+  listInventory,
+  updateInventoryItem,
+} from '../services/inventory'
+import {
+  inventoryListQuerySchema,
+  updateInventorySchema,
+} from '../validators/inventory'
 
 function parseProductId(raw: string): number {
   const id = Number(raw)
@@ -69,6 +77,16 @@ function parseCatalogId(raw: string): number {
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new ApiError(400, 'El identificador del registro no es válido')
+  }
+
+  return id
+}
+
+function parseInventoryId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador de inventario no es válido')
   }
 
   return id
@@ -265,6 +283,40 @@ adminRouter.delete(
   asyncHandler(async (req, res) => {
     const product = await deactivateProduct(parseProductId(req.params.id))
     res.json(product)
+  }),
+)
+
+/* ------------------------------------------------------------------ */
+/* Inventario                                                          */
+/* ------------------------------------------------------------------ */
+
+adminRouter.get(
+  '/inventory',
+  asyncHandler(async (req, res) => {
+    const { page, limit, ...filters } = inventoryListQuerySchema.parse(
+      req.query,
+    )
+    const items = await listInventory(filters)
+
+    const total = items.length
+    const start = (page - 1) * limit
+
+    res.setHeader('X-Total-Count', String(total))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(items.slice(start, start + limit))
+  }),
+)
+
+adminRouter.patch(
+  '/inventory/:id',
+  asyncHandler(async (req, res) => {
+    const input = updateInventorySchema.parse(req.body)
+    const item = await updateInventoryItem(
+      parseInventoryId(req.params.id),
+      input,
+    )
+    res.json(item)
   }),
 )
 

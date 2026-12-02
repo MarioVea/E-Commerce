@@ -40,6 +40,24 @@ export interface Inventario {
   minimo: number
 }
 
+export interface InventarioAdminItem {
+  id_inventario: number
+  id_producto_color: number
+  id_proveedor: number
+  stock: number
+  minimo: number
+  bajo_minimo: boolean
+  agotado: boolean
+  disponible: boolean
+  producto: {
+    id_producto: number
+    nombre_producto: string
+    imagen_url: string | null
+  } | null
+  color: string | null
+  talla: string | null
+}
+
 export interface ProductoTalla {
   id_producto_talla: number
   id_producto: number
