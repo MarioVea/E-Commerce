@@ -333,6 +333,27 @@ export async function getProduct(
   return { ...product, ...resumen }
 }
 
+export async function getProductsByIds(
+  ids: number[],
+  includeInactive = false,
+): Promise<ProductResponse[]> {
+  if (ids.length === 0) return []
+
+  let query = supabaseAdmin
+    .from('producto')
+    .select(PRODUCT_SELECT)
+    .in('id_producto', ids)
+
+  if (!includeInactive) {
+    query = query.eq('activo', true)
+  }
+
+  const { data, error } = await query
+  if (error) throw new ApiError(500, error.message)
+
+  return ((data ?? []) as unknown as Producto[]).map(shapeProduct)
+}
+
 export interface CreateProductInput {
   nombre_producto: string
   descripcion_producto?: string

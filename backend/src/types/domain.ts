@@ -214,3 +214,7 @@ export interface ProductReviewsResponse {
   resumen: ReviewSummary
   resenas: ReviewResponse[]
 }
+
+export interface WishlistItemResponse extends ProductResponse {
+  fecha_agregado: string
+}

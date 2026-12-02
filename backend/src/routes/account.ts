@@ -13,10 +13,16 @@ import {
   updateProfileByAuthId,
 } from '../services/users'
 import {
+  addWishlistItem,
+  listWishlist,
+  removeWishlistItem,
+} from '../services/wishlist'
+import {
   createAddressSchema,
   updateAddressSchema,
 } from '../validators/addresses'
 import { updateProfileSchema } from '../validators/account'
+import { wishlistItemSchema } from '../validators/wishlist'
 
 export const accountRouter = Router()
 
@@ -89,6 +95,51 @@ accountRouter.delete(
   asyncHandler(async (req, res) => {
     const id = parseAddressId(req.params.id)
     const result = await deleteAddress(req.user!.id, id)
+    res.json(result)
+  }),
+)
+
+function parseProductId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador del producto no es válido')
+  }
+
+  return id
+}
+
+accountRouter.get(
+  '/wishlist',
+  asyncHandler(async (req, res) => {
+    const items = await listWishlist(req.user!.id)
+    res.json(items)
+  }),
+)
+
+accountRouter.post(
+  '/wishlist',
+  asyncHandler(async (req, res) => {
+    const input = wishlistItemSchema.parse(req.body)
+    const { item, created } = await addWishlistItem(
+      req.user!.id,
+      input.id_producto,
+    )
+
+    res.status(created ? 201 : 200).json({
+      message: created
+        ? 'Producto agregado a la lista de deseos'
+        : 'El producto ya estaba en tu lista de deseos',
+      item,
+    })
+  }),
+)
+
+accountRouter.delete(
+  '/wishlist/:idProducto',
+  asyncHandler(async (req, res) => {
+    const id = parseProductId(req.params.idProducto)
+    const result = await removeWishlistItem(req.user!.id, id)
     res.json(result)
   }),
 )
