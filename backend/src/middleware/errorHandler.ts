@@ -3,7 +3,7 @@ import { ZodError } from 'zod'
 import { ApiError } from '../utils/http'
 
 export function notFound(_req: Request, res: Response): void {
-  res.status(404).json({ error: 'Not found' })
+  res.status(404).json({ error: 'Recurso no encontrado' })
 }
 
 export function errorHandler(
@@ -13,7 +13,7 @@ export function errorHandler(
   _next: NextFunction,
 ): void {
   if (err instanceof ZodError) {
-    res.status(400).json({ error: 'Validation error', details: err.flatten() })
+    res.status(400).json({ error: 'Error de validación', details: err.flatten() })
     return
   }
 
@@ -23,5 +23,5 @@ export function errorHandler(
   }
 
   console.error('[error]', err)
-  res.status(500).json({ error: 'Internal server error' })
+  res.status(500).json({ error: 'Error interno del servidor' })
 }

@@ -10,6 +10,7 @@ import {
   updateProductSchema,
 } from '../validators/products'
 import { updateOrderStatusSchema } from '../validators/orders'
+import { parseCatalogPayload } from '../validators/catalogs'
 import {
   createAdminUser,
   createProfile,
@@ -58,6 +59,16 @@ function parseProductId(raw: string): number {
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new ApiError(400, 'El identificador del producto no es válido')
+  }
+
+  return id
+}
+
+function parseCatalogId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador del registro no es válido')
   }
 
   return id
@@ -383,7 +394,8 @@ adminRouter.get(
 adminRouter.post(
   '/catalogs/:catalog',
   asyncHandler(async (req, res) => {
-    const item = await createCatalogItem(req.params.catalog, req.body)
+    const payload = parseCatalogPayload(req.params.catalog, req.body, false)
+    const item = await createCatalogItem(req.params.catalog, payload)
     res.status(201).json(item)
   }),
 )
@@ -391,10 +403,11 @@ adminRouter.post(
 adminRouter.put(
   '/catalogs/:catalog/:id',
   asyncHandler(async (req, res) => {
+    const payload = parseCatalogPayload(req.params.catalog, req.body, true)
     const item = await updateCatalogItem(
       req.params.catalog,
-      Number(req.params.id),
-      req.body,
+      parseCatalogId(req.params.id),
+      payload,
     )
     res.json(item)
   }),
@@ -403,6 +416,11 @@ adminRouter.put(
 adminRouter.delete(
   '/catalogs/:catalog/:id',
   asyncHandler(async (req, res) => {
-    res.json(await deleteCatalogItem(req.params.catalog, Number(req.params.id)))
+    res.json(
+      await deleteCatalogItem(
+        req.params.catalog,
+        parseCatalogId(req.params.id),
+      ),
+    )
   }),
 )

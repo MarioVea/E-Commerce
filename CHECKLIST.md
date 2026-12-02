@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-28 completados; RF-23 excluido).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-29 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -213,7 +213,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-26** Devoluciones y reembolsos: solicitud por pedido entregado con motivo, detalle por producto, cantidades y monto calculado; listado de solicitudes del cliente y control de solicitudes activas duplicadas.
 - [x] **RF-27** Soporte a clientes: formulario público de contacto con nombre, correo, asunto, mensaje y pedido opcional; asociación automática al usuario autenticado, listado de solicitudes propias con filtro por estado y gestión administrativa con respuesta y cambio de estado.
 - [x] **RF-28** Administración de productos: listado administrativo con búsqueda, filtros por categoría, marca, precio, color, talla, disponibilidad y estado, ordenamiento y paginación; alta, edición, cambio de imagen y baja lógica con validaciones y mensajes en español.
-- [ ] **RF-29** Administración de tipos de producto.
+- [x] **RF-29** Administración de tipos de producto: listado alfabético, alta, edición y eliminación con validación de nombre, IDs validados, mensajes en español y bloqueo de borrado cuando el tipo tiene productos asociados.
 - [ ] **RF-30** Administración de inventario.
 - [ ] **RF-31** Administración de pedidos.
 - [ ] **RF-32** Cambio de estado de pedido.
