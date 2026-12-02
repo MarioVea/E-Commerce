@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-31 completados; RF-23 excluido).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-32 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -216,7 +216,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-29** Administración de tipos de producto: listado alfabético, alta, edición y eliminación con validación de nombre, IDs validados, mensajes en español y bloqueo de borrado cuando el tipo tiene productos asociados.
 - [x] **RF-30** Administración de inventario: listado con datos de producto, color y talla, indicadores de bajo mínimo y agotado, filtros por producto, proveedor y búsqueda, paginación y ajuste validado de stock y mínimo.
 - [x] **RF-31** Administración de pedidos: listado con búsqueda por número, cliente o destinatario, filtros por estado, usuario, método de pago y rango de fechas, paginación y detalle completo con cliente, totales, envío, pago, cupón, historial y líneas del pedido.
-- [ ] **RF-32** Cambio de estado de pedido.
+- [x] **RF-32** Cambio de estado de pedido: máquina de estados con transiciones permitidas, rechazo de saltos inválidos y estados repetidos, control de concurrencia, fechas automáticas por estado y registro opcional de transportista y número de guía al enviar.
 - [ ] **RF-33** Administración de clientes.
 - [ ] **RF-34** Cupones y promociones.
 - [ ] **RF-35** Reportes de ventas.

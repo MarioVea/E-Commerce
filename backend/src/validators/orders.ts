@@ -55,6 +55,16 @@ export const couponValidationSchema = z.object({
 
 export const updateOrderStatusSchema = z.object({
   estado: z.enum(ORDER_STATES),
+  transportista: z
+    .string()
+    .trim()
+    .max(120, 'El transportista es demasiado largo')
+    .optional(),
+  numero_guia: z
+    .string()
+    .trim()
+    .max(120, 'El número de guía es demasiado largo')
+    .optional(),
 })
 
 export const orderHistoryQuerySchema = z.object({

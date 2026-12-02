@@ -381,8 +381,13 @@ adminRouter.get(
 adminRouter.patch(
   '/orders/:id/status',
   asyncHandler(async (req, res) => {
-    const { estado } = updateOrderStatusSchema.parse(req.body)
-    const order = await updateOrderStatus(parseOrderId(req.params.id), estado)
+    const { estado, transportista, numero_guia } =
+      updateOrderStatusSchema.parse(req.body)
+    const order = await updateOrderStatus(
+      parseOrderId(req.params.id),
+      estado,
+      { transportista, numeroGuia: numero_guia },
+    )
     res.json(order)
   }),
 )

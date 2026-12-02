@@ -604,23 +604,82 @@ export async function returnOrder(
   return getOrder(id)
 }
 
-export async function updateOrderStatus(id: number, estado: string): Promise<Venta> {
-  await getOrder(id)
+export const ORDER_TRANSITIONS: Record<string, string[]> = {
+  Pendiente: ['Pagada', 'Cancelada'],
+  Pagada: ['Enviada', 'Cancelada'],
+  Enviada: ['Entregada', 'Devuelta'],
+  Entregada: ['Devuelta'],
+  Cancelada: [],
+  Devuelta: [],
+}
+
+export function assertOrderTransition(
+  current: string | null | undefined,
+  next: string,
+): void {
+  if (!current) {
+    throw new ApiError(400, 'El pedido no tiene un estado válido')
+  }
+
+  if (current === next) {
+    throw new ApiError(400, `El pedido ya está en estado ${next}`)
+  }
+
+  const allowed = ORDER_TRANSITIONS[current] ?? []
+
+  if (!allowed.includes(next)) {
+    throw new ApiError(
+      400,
+      `No se puede cambiar un pedido de ${current} a ${next}`,
+    )
+  }
+}
+
+export interface UpdateOrderStatusOptions {
+  transportista?: string
+  numeroGuia?: string
+}
+
+export async function updateOrderStatus(
+  id: number,
+  estado: string,
+  options: UpdateOrderStatusOptions = {},
+): Promise<Venta> {
+  const order = await getOrder(id)
+  assertOrderTransition(order.estado_venta?.nombre_estado, estado)
+
   const estadoId = await lookups.estadoVenta(estado)
 
   const patch: Record<string, unknown> = { id_estado_venta: estadoId }
 
-  if (estado === 'Enviada') patch.fecha_envio = today()
+  if (estado === 'Enviada') {
+    patch.fecha_envio = today()
+    if (options.transportista !== undefined) {
+      patch.transportista = options.transportista
+    }
+    if (options.numeroGuia !== undefined) {
+      patch.numero_guia = options.numeroGuia
+    }
+  }
   if (estado === 'Entregada') patch.fecha_entrega = today()
   if (estado === 'Cancelada') patch.fecha_cancelacion = today()
   if (estado === 'Devuelta') patch.fecha_devolucion = today()
 
-  const { error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from('venta')
     .update(patch)
     .eq('id_venta', id)
+    .eq('id_estado_venta', order.id_estado_venta)
+    .select('id_venta')
 
   if (error) throw new ApiError(400, error.message)
+
+  if (!data?.length) {
+    throw new ApiError(
+      409,
+      'El estado del pedido cambió mientras intentabas actualizarlo. Recarga e inténtalo de nuevo',
+    )
+  }
 
   // La reposición de stock la realiza el trigger de estado de venta (RF-38).
 
