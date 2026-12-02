@@ -1,5 +1,16 @@
 import { z } from 'zod'
 
+export const productListQuerySchema = z.object({
+  q: z.string().trim().optional(),
+  tipo: z.string().trim().min(1, 'La categoría no es válida').optional(),
+  id_tipo: z.coerce
+    .number()
+    .int()
+    .positive('El identificador de la categoría no es válido')
+    .optional(),
+  include_inactive: z.enum(['true', 'false']).optional(),
+})
+
 export const variantSchema = z.object({
   id_talla: z.coerce.number().int().positive(),
   id_color: z.coerce.number().int().positive(),

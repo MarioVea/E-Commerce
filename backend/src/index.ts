@@ -9,6 +9,7 @@ import { errorHandler, notFound } from './middleware/errorHandler'
 import { adminPublicRouter, adminRouter } from './routes/admin'
 import { accountRouter } from './routes/account'
 import { authRouter } from './routes/auth'
+import { categoriesRouter } from './routes/categories'
 import { ordersRouter } from './routes/orders'
 import { productsRouter } from './routes/products'
 
@@ -29,6 +30,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/auth', authRouter)
 app.use('/products', productsRouter)
+app.use('/categories', categoriesRouter)
 app.use('/account', requireAuth, accountRouter)
 app.use('/orders', requireAuth, ordersRouter)
 app.use('/admin', adminPublicRouter)

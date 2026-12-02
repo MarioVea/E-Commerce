@@ -102,7 +102,7 @@ export async function getProduct(id: number): Promise<ProductResponse> {
     .maybeSingle()
 
   if (error) throw new ApiError(500, error.message)
-  if (!data) throw new ApiError(404, 'Product not found')
+  if (!data) throw new ApiError(404, 'Producto no encontrado')
 
   return shapeProduct(data as unknown as Producto)
 }
@@ -252,7 +252,7 @@ export async function updateProduct(
       .maybeSingle()
 
     if (error) throw new ApiError(400, error.message)
-    if (!data) throw new ApiError(404, 'Product not found')
+    if (!data) throw new ApiError(404, 'Producto no encontrado')
   }
 
   if (input.variante) {

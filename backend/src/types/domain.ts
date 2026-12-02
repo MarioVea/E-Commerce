@@ -14,6 +14,12 @@ export interface TipoProducto {
   nombre_tipo: string
 }
 
+export interface CategoryResponse {
+  id_tipo: number
+  nombre_tipo: string
+  total_productos: number
+}
+
 export interface Inventario {
   id_inventario: number
   id_producto_color: number
