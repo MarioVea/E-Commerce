@@ -18,6 +18,7 @@ import {
   createAdminUser,
   createProfile,
   getOrCreateProfile,
+  listAdminUsers,
   listCustomers,
   listUsersWithEmail,
   splitFullName,
@@ -33,6 +34,7 @@ import {
   supportListQuerySchema,
 } from '../validators/support'
 import {
+  adminUserListQuerySchema,
   createAdminUserSchema,
   updateAdminUserSchema,
 } from '../validators/users'
@@ -120,6 +122,16 @@ function parseInventoryId(raw: string): number {
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new ApiError(400, 'El identificador de inventario no es válido')
+  }
+
+  return id
+}
+
+function parseUserId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador del usuario no es válido')
   }
 
   return id
@@ -605,8 +617,22 @@ adminRouter.get(
 
 adminRouter.get(
   '/users',
-  asyncHandler(async (_req, res) => {
-    res.json(await listUsersWithEmail())
+  asyncHandler(async (req, res) => {
+    const { q, id_tipo_usuario, id_estado_usuario, page, limit } =
+      adminUserListQuerySchema.parse(req.query)
+
+    const users = await listAdminUsers({
+      q,
+      idTipoUsuario: id_tipo_usuario,
+      idEstadoUsuario: id_estado_usuario,
+    })
+
+    const start = (page - 1) * limit
+
+    res.setHeader('X-Total-Count', String(users.length))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(users.slice(start, start + limit))
   }),
 )
 
@@ -623,7 +649,12 @@ adminRouter.put(
   '/users/:id',
   asyncHandler(async (req, res) => {
     const input = updateAdminUserSchema.parse(req.body)
-    const user = await updateAdminUser(Number(req.params.id), input)
+    const actor = await getOrCreateProfile(req.user!)
+    const user = await updateAdminUser(
+      parseUserId(req.params.id),
+      input,
+      actor.id_usuario,
+    )
     res.json(user)
   }),
 )

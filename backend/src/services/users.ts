@@ -4,6 +4,7 @@ import { ApiError } from '../utils/http'
 import type { Usuario } from '../types/domain'
 import type { UpdateProfileInput } from '../validators/account'
 import type {
+  AdminUserListFilters,
   CreateAdminUserInput,
   UpdateAdminUserInput,
 } from '../validators/users'
@@ -256,6 +257,110 @@ export async function listUsersWithEmail(): Promise<AdminUserResponse[]> {
   }))
 }
 
+export interface AdminUserSummary extends AdminUserResponse {
+  rol: 'admin' | 'cliente'
+  activo: boolean
+}
+
+function isAdminProfile(user: Usuario): boolean {
+  const name = user.tipo_usuario_rel?.nombre_tipo_usuario ?? ''
+  return /admin/i.test(name)
+}
+
+function isActiveProfile(user: Usuario): boolean {
+  const name = user.estado_usuario?.nombre_estado_usuario ?? ''
+  return name.trim().toLowerCase() === 'activo'
+}
+
+export async function listAdminUsers(
+  filters: AdminUserListFilters = {},
+): Promise<AdminUserSummary[]> {
+  const users = await listUsersWithEmail()
+
+  let result: AdminUserSummary[] = users.map((user) => ({
+    ...user,
+    rol: isAdminProfile(user) ? 'admin' : 'cliente',
+    activo: isActiveProfile(user),
+  }))
+
+  const search = filters.q?.trim().toLowerCase()
+
+  if (search) {
+    result = result.filter((user) => {
+      const name = [
+        user.nombre,
+        user.primer_apellido,
+        user.segundo_apellido,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+
+      return (
+        name.includes(search) ||
+        (user.email ?? '').toLowerCase().includes(search)
+      )
+    })
+  }
+
+  if (filters.idTipoUsuario) {
+    result = result.filter(
+      (user) => user.tipo_usuario === filters.idTipoUsuario,
+    )
+  }
+
+  if (filters.idEstadoUsuario) {
+    result = result.filter((user) => user.id_estado === filters.idEstadoUsuario)
+  }
+
+  return result
+}
+
+async function assertAdminSafety(
+  idUsuario: number,
+  willBeAdmin: boolean,
+  willBeActive: boolean,
+  actorId?: number,
+): Promise<void> {
+  if (actorId === idUsuario) {
+    if (!willBeAdmin) {
+      throw new ApiError(
+        400,
+        'No puedes quitarte el rol de administrador',
+      )
+    }
+
+    if (!willBeActive) {
+      throw new ApiError(400, 'No puedes desactivar tu propia cuenta')
+    }
+  }
+
+  if (!actorId) return
+
+  const users = await listUsersWithEmail()
+  const target = users.find((user) => user.id_usuario === idUsuario)
+
+  if (!target) return
+
+  const targetIsActiveAdmin = isAdminProfile(target) && isActiveProfile(target)
+
+  if (actorId === idUsuario || (targetIsActiveAdmin && (!willBeAdmin || !willBeActive))) {
+    const otherActiveAdmins = users.filter(
+      (user) =>
+        user.id_usuario !== idUsuario &&
+        isAdminProfile(user) &&
+        isActiveProfile(user),
+    )
+
+    if (otherActiveAdmins.length === 0) {
+      throw new ApiError(
+        400,
+        'Debe existir al menos un administrador activo',
+      )
+    }
+  }
+}
+
 export interface CustomerSummary extends AdminUserResponse {
   total_compras: number
   total_gastado: number
@@ -438,6 +543,7 @@ export async function createAdminUser(
 export async function updateAdminUser(
   idUsuario: number,
   input: UpdateAdminUserInput,
+  actorId?: number,
 ): Promise<AdminUserResponse> {
   const { data: existing, error: fetchError } = await supabaseAdmin
     .from('usuario')
@@ -450,6 +556,12 @@ export async function updateAdminUser(
 
   const tipo = await getTipoUsuario(input.idTipoUsuario)
   const estado = await getEstadoUsuario(input.idEstadoUsuario)
+  await assertAdminSafety(
+    idUsuario,
+    tipo.role === 'admin',
+    estado.activo,
+    actorId,
+  )
   const nombreCompleto = fullName(input.nombre, input.primerApellido)
   const email = input.email?.trim() || undefined
   const password = input.password?.trim() || undefined
