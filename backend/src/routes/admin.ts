@@ -129,7 +129,7 @@ adminRouter.get(
 adminRouter.get(
   '/products/:id',
   asyncHandler(async (req, res) => {
-    const product = await getProduct(Number(req.params.id))
+    const product = await getProduct(Number(req.params.id), true)
     res.json(product)
   }),
 )

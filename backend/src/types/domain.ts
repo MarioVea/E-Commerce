@@ -169,6 +169,7 @@ export interface ProductVariantResponse {
   talla: string | null
   precio_compra: number
   precio_venta: number
+  margen_ganancia: number
   stock: number
   disponible: boolean
 }
@@ -178,12 +179,16 @@ export interface ProductResponse {
   nombre_producto: string
   descripcion_producto: string | null
   imagen_url: string | null
+  galeria: string[]
   activo: boolean
   tipo: string | null
   id_tipo: number
   marca: string | null
   id_marca: number | null
   precio: number
+  precio_min: number
+  precio_max: number
   stock: number
+  disponible: boolean
   variantes: ProductVariantResponse[]
 }

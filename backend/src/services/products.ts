@@ -36,24 +36,33 @@ function shapeProduct(product: Producto): ProductResponse {
     talla: variant.producto_talla?.talla?.clave_talla ?? null,
     precio_compra: Number(variant.precio_compra),
     precio_venta: Number(variant.precio_venta),
+    margen_ganancia: Number(variant.margen_ganancia),
     stock: (variant.inventario ?? []).reduce((sum, row) => sum + Number(row.stock), 0),
     disponible: variant.disponible,
   }))
 
   const prices = variantes.map((variant) => variant.precio_venta).filter((price) => price > 0)
+  const stock = variantes.reduce((sum, variant) => sum + variant.stock, 0)
+  const priceMin = prices.length ? Math.min(...prices) : 0
+  const priceMax = prices.length ? Math.max(...prices) : 0
+  const galeria = product.imagen_url ? [product.imagen_url] : []
 
   return {
     id_producto: product.id_producto,
     nombre_producto: product.nombre_producto,
     descripcion_producto: product.descripcion_producto,
     imagen_url: product.imagen_url,
+    galeria,
     activo: product.activo,
     tipo: product.tipo_producto?.nombre_tipo ?? null,
     id_tipo: product.id_tipo,
     marca: product.marca?.nombre_marca ?? null,
     id_marca: product.id_marca ?? null,
-    precio: prices.length ? Math.min(...prices) : 0,
-    stock: variantes.reduce((sum, variant) => sum + variant.stock, 0),
+    precio: priceMin,
+    precio_min: priceMin,
+    precio_max: priceMax,
+    stock,
+    disponible: variantes.some((variant) => variant.disponible && variant.stock > 0),
     variantes,
   }
 }
@@ -297,12 +306,20 @@ export function normalizeSearchTerm(value?: string): string | undefined {
   return term || undefined
 }
 
-export async function getProduct(id: number): Promise<ProductResponse> {
-  const { data, error } = await supabaseAdmin
+export async function getProduct(
+  id: number,
+  includeInactive = false,
+): Promise<ProductResponse> {
+  let query = supabaseAdmin
     .from('producto')
     .select(PRODUCT_SELECT)
     .eq('id_producto', id)
-    .maybeSingle()
+
+  if (!includeInactive) {
+    query = query.eq('activo', true)
+  }
+
+  const { data, error } = await query.maybeSingle()
 
   if (error) throw new ApiError(500, error.message)
   if (!data) throw new ApiError(404, 'Producto no encontrado')
@@ -413,7 +430,7 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
     }
   }
 
-  return getProduct(Number(product.id_producto))
+  return getProduct(Number(product.id_producto), true)
 }
 
 export interface UpdateVariantInput {
@@ -462,7 +479,7 @@ export async function updateProduct(
     await updateProductVariant(id, input.variante)
   }
 
-  return getProduct(id)
+  return getProduct(id, true)
 }
 
 async function updateProductVariant(
