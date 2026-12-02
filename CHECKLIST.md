@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-21 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-22 completados).
 
 **Leyenda:**
 
@@ -207,7 +207,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-19** Dirección de envío en checkout: selección de dirección propia activa, uso automático de la predeterminada y snapshot de destinatario, teléfono, dirección, ciudad, provincia, código postal y país en la venta.
 - [x] **RF-20** Método de envío en checkout: listado público de métodos activos, selección del método en el pedido, validación de disponibilidad y suma del costo de envío al total.
 - [x] **RF-21** Método de pago en checkout: listado público de métodos activos, selección validada del método y registro en la venta.
-- [ ] **RF-22** Confirmación de compra.
+- [x] **RF-22** Confirmación de compra: respuesta con mensaje, número de pedido, fecha de confirmación, resumen de artículos y totales, y detalle completo del pedido con envío, pago y cupón.
 - [ ] **RF-24** Rastreo de pedido.
 - [ ] **RF-25** Cancelación de pedido.
 - [ ] **RF-26** Devoluciones y reembolsos.

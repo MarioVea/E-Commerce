@@ -231,6 +231,21 @@ export interface ProductReviewsResponse {
   resenas: ReviewResponse[]
 }
 
+export interface OrderConfirmationResponse {
+  mensaje: string
+  numero_pedido: string
+  fecha_confirmacion: string
+  resumen: {
+    articulos: number
+    subtotal: number
+    descuento: number
+    costo_envio: number
+    impuestos: number
+    total: number
+  }
+  pedido: Venta
+}
+
 export interface WishlistItemResponse extends ProductResponse {
   fecha_agregado: string
 }

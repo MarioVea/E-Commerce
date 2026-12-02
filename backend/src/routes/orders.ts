@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { ApiError, asyncHandler } from '../utils/http'
 import {
+  buildOrderConfirmation,
   cancelOrder,
   createOrder,
   getOrderForUser,
@@ -37,7 +38,7 @@ ordersRouter.post(
       idMetodoEnvio: id_metodo_envio,
       idMetodoPago: id_metodo_pago,
     })
-    res.status(201).json(order)
+    res.status(201).json(buildOrderConfirmation(order))
   }),
 )
 

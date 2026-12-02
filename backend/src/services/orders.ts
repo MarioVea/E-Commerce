@@ -1,7 +1,12 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
 import { ApiError } from '../utils/http'
-import type { Direccion, Venta, VentaDetalle } from '../types/domain'
+import type {
+  Direccion,
+  OrderConfirmationResponse,
+  Venta,
+  VentaDetalle,
+} from '../types/domain'
 import { getOrCreateProfile } from './users'
 import { lookups } from './lookups'
 import { applyCoupon, findCouponByCode } from './coupons'
@@ -48,6 +53,28 @@ function shapeOrder(order: Venta): Venta {
       precio: Number(detail.precio),
       subtotal: Number(detail.subtotal),
     })),
+  }
+}
+
+export function buildOrderConfirmation(order: Venta): OrderConfirmationResponse {
+  const articulos = (order.venta_detalle ?? []).reduce(
+    (sum, detail) => sum + Number(detail.cantidad),
+    0,
+  )
+
+  return {
+    mensaje: 'Compra confirmada correctamente',
+    numero_pedido: `ORD-${String(order.id_venta).padStart(6, '0')}`,
+    fecha_confirmacion: order.fecha_creacion,
+    resumen: {
+      articulos,
+      subtotal: Number(order.subtotal ?? 0),
+      descuento: Number(order.descuento ?? 0),
+      costo_envio: Number(order.costo_envio ?? 0),
+      impuestos: Number(order.impuestos ?? 0),
+      total: Number(order.total_venta),
+    },
+    pedido: order,
   }
 }
 
