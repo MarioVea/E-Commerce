@@ -473,29 +473,59 @@ export async function createOrder(
   return getOrder(Number(sale.id_venta))
 }
 
+export function assertOrderCanBeCancelled(
+  state: string | null | undefined,
+): void {
+  if (state === 'Pendiente' || state === 'Pagada') return
+
+  switch (state) {
+    case 'Enviada':
+    case 'Entregada':
+      throw new ApiError(
+        400,
+        'El pedido ya fue enviado y no puede cancelarse',
+      )
+    case 'Cancelada':
+      throw new ApiError(400, 'El pedido ya está cancelado')
+    case 'Devuelta':
+      throw new ApiError(400, 'El pedido ya fue devuelto y no puede cancelarse')
+    default:
+      throw new ApiError(400, 'Este pedido ya no puede cancelarse')
+  }
+}
+
 export async function cancelOrder(
   user: User,
   id: number,
   isAdmin: boolean,
 ): Promise<Venta> {
   const order = await getOrderForUser(user, id, isAdmin)
-  const state = order.estado_venta?.nombre_estado
+  assertOrderCanBeCancelled(order.estado_venta?.nombre_estado)
 
-  if (state !== 'Pendiente' && state !== 'Pagada') {
-    throw new ApiError(400, 'Este pedido ya no puede cancelarse')
-  }
+  const [estadoPendiente, estadoPagada, estadoCancelada] = await Promise.all([
+    lookups.estadoVenta('Pendiente'),
+    lookups.estadoVenta('Pagada'),
+    lookups.estadoVenta('Cancelada'),
+  ])
 
-  const estadoCancelada = await lookups.estadoVenta('Cancelada')
-
-  const { error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from('venta')
     .update({
       id_estado_venta: estadoCancelada,
       fecha_cancelacion: today(),
     })
     .eq('id_venta', id)
+    .in('id_estado_venta', [estadoPendiente, estadoPagada])
+    .select('id_venta')
 
   if (error) throw new ApiError(400, error.message)
+
+  if (!data?.length) {
+    throw new ApiError(
+      409,
+      'El estado del pedido cambió mientras intentabas cancelarlo. Recarga e inténtalo de nuevo',
+    )
+  }
 
   // El stock se repone automáticamente desde la base de datos (RF-38).
 
