@@ -5,6 +5,7 @@ import {
   cancelOrder,
   createOrder,
   getOrderForUser,
+  getOrderTracking,
   listOrders,
   returnOrder,
 } from '../services/orders'
@@ -48,6 +49,15 @@ ordersRouter.get(
     const { estado } = orderHistoryQuerySchema.parse(req.query)
     const orders = await listOrders(req.user!, false, { estado })
     res.json(orders)
+  }),
+)
+
+ordersRouter.get(
+  '/:id/tracking',
+  asyncHandler(async (req, res) => {
+    const id = parseOrderId(req.params.id)
+    const tracking = await getOrderTracking(req.user!, id, false)
+    res.json(tracking)
   }),
 )
 

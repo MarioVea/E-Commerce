@@ -125,6 +125,34 @@ export interface MetodoPago {
   activo: boolean
 }
 
+export interface VentaEstadoHistorial {
+  id_historial: number
+  id_venta: number
+  id_estado_venta: number
+  fecha_cambio: string
+  nota: string | null
+  estado_venta?: { id_estado: number; nombre_estado: string }
+}
+
+export interface OrderTrackingResponse {
+  id_venta: number
+  numero_pedido: string
+  estado_actual: string | null
+  fecha_creacion: string
+  fecha_envio: string | null
+  fecha_entrega: string | null
+  fecha_cancelacion: string | null
+  fecha_devolucion: string | null
+  transportista: string | null
+  numero_guia: string | null
+  historial: Array<{
+    id_historial: number
+    estado: string | null
+    nota: string | null
+    fecha_cambio: string
+  }>
+}
+
 export interface VentaDetalle {
   id_venta_detalle: number
   id_venta: number
@@ -168,6 +196,7 @@ export interface Venta {
   metodo_envio?: { id_metodo_envio: number; nombre: string } | null
   metodo_pago?: { id_metodo_pago: number; nombre: string } | null
   cupon?: { id_cupon: number; codigo: string } | null
+  estado_historial?: VentaEstadoHistorial[]
   usuario?: {
     id_usuario: number
     nombre: string

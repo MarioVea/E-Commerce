@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-22 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-24 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -208,7 +208,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-20** Método de envío en checkout: listado público de métodos activos, selección del método en el pedido, validación de disponibilidad y suma del costo de envío al total.
 - [x] **RF-21** Método de pago en checkout: listado público de métodos activos, selección validada del método y registro en la venta.
 - [x] **RF-22** Confirmación de compra: respuesta con mensaje, número de pedido, fecha de confirmación, resumen de artículos y totales, y detalle completo del pedido con envío, pago y cupón.
-- [ ] **RF-24** Rastreo de pedido.
+- [x] **RF-24** Rastreo de pedido: endpoint de seguimiento con número de pedido, estado actual, fechas, transportista, guía e historial de estados ordenado cronológicamente; el historial también se incluye en el detalle del pedido.
 - [ ] **RF-25** Cancelación de pedido.
 - [ ] **RF-26** Devoluciones y reembolsos.
 - [ ] **RF-27** Soporte a clientes.

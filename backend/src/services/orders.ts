@@ -4,8 +4,10 @@ import { ApiError } from '../utils/http'
 import type {
   Direccion,
   OrderConfirmationResponse,
+  OrderTrackingResponse,
   Venta,
   VentaDetalle,
+  VentaEstadoHistorial,
 } from '../types/domain'
 import { getOrCreateProfile } from './users'
 import { lookups } from './lookups'
@@ -25,6 +27,10 @@ const ORDER_SELECT = `
   metodo_envio ( id_metodo_envio, nombre ),
   metodo_pago ( id_metodo_pago, nombre ),
   cupon ( id_cupon, codigo ),
+  estado_historial:venta_estado_historial (
+    id_historial, id_venta, id_estado_venta, fecha_cambio, nota,
+    estado_venta ( id_estado, nombre_estado )
+  ),
   usuario ( id_usuario, nombre, primer_apellido, segundo_apellido ),
   venta_detalle (
     id_venta_detalle, id_venta, id_producto, id_producto_color, cantidad, precio, subtotal,
@@ -40,6 +46,16 @@ function today(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+function sortStateHistory(
+  history: VentaEstadoHistorial[] | undefined,
+): VentaEstadoHistorial[] {
+  return [...(history ?? [])].sort(
+    (a, b) =>
+      new Date(a.fecha_cambio).getTime() - new Date(b.fecha_cambio).getTime() ||
+      a.id_historial - b.id_historial,
+  )
+}
+
 function shapeOrder(order: Venta): Venta {
   return {
     ...order,
@@ -48,10 +64,32 @@ function shapeOrder(order: Venta): Venta {
     impuestos: Number(order.impuestos ?? 0),
     descuento: Number(order.descuento ?? 0),
     costo_envio: Number(order.costo_envio ?? 0),
+    estado_historial: sortStateHistory(order.estado_historial),
     venta_detalle: (order.venta_detalle ?? []).map((detail: VentaDetalle) => ({
       ...detail,
       precio: Number(detail.precio),
       subtotal: Number(detail.subtotal),
+    })),
+  }
+}
+
+export function buildOrderTracking(order: Venta): OrderTrackingResponse {
+  return {
+    id_venta: order.id_venta,
+    numero_pedido: `ORD-${String(order.id_venta).padStart(6, '0')}`,
+    estado_actual: order.estado_venta?.nombre_estado ?? null,
+    fecha_creacion: order.fecha_creacion,
+    fecha_envio: order.fecha_envio ?? null,
+    fecha_entrega: order.fecha_entrega ?? null,
+    fecha_cancelacion: order.fecha_cancelacion ?? null,
+    fecha_devolucion: order.fecha_devolucion ?? null,
+    transportista: order.transportista ?? null,
+    numero_guia: order.numero_guia ?? null,
+    historial: sortStateHistory(order.estado_historial).map((entry) => ({
+      id_historial: entry.id_historial,
+      estado: entry.estado_venta?.nombre_estado ?? null,
+      nota: entry.nota,
+      fecha_cambio: entry.fecha_cambio,
     })),
   }
 }
@@ -133,6 +171,15 @@ export async function getOrderForUser(
   }
 
   return order
+}
+
+export async function getOrderTracking(
+  user: User,
+  id: number,
+  isAdmin: boolean,
+): Promise<OrderTrackingResponse> {
+  const order = await getOrderForUser(user, id, isAdmin)
+  return buildOrderTracking(order)
 }
 
 export interface OrderItemInput {
