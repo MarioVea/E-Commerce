@@ -14,6 +14,18 @@ export interface TipoProducto {
   nombre_tipo: string
 }
 
+export interface Marca {
+  id_marca: number
+  nombre_marca: string
+  activo?: boolean
+}
+
+export interface BrandResponse {
+  id_marca: number
+  nombre_marca: string
+  total_productos: number
+}
+
 export interface CategoryResponse {
   id_tipo: number
   nombre_tipo: string
@@ -52,11 +64,13 @@ export interface ProductoColor {
 export interface Producto {
   id_producto: number
   id_tipo: number
+  id_marca: number | null
   nombre_producto: string
   descripcion_producto: string | null
   imagen_url: string | null
   activo: boolean
   tipo_producto?: TipoProducto
+  marca?: Marca | null
   producto_color?: ProductoColor[]
 }
 
@@ -167,6 +181,8 @@ export interface ProductResponse {
   activo: boolean
   tipo: string | null
   id_tipo: number
+  marca: string | null
+  id_marca: number | null
   precio: number
   stock: number
   variantes: ProductVariantResponse[]

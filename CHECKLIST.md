@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-08 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-09 completados).
 
 **Leyenda:**
 
@@ -194,7 +194,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-06** Historial de pedidos: listado cronológico con detalle, estado, totales, envío, pago y filtro opcional por estado.
 - [x] **RF-07** Catálogo por categorías: listado y detalle de categorías con conteo de productos activos, filtro de productos por `id_tipo` y validación de parámetros.
 - [x] **RF-08** Búsqueda por nombre: término normalizado y seguro, búsqueda insensible a mayúsculas por nombre y descripción, límite de longitud y resultados vacíos ante términos inválidos.
-- [ ] **RF-09** Filtros de productos.
+- [x] **RF-09** Filtros de productos: marca, rango de precio, color, talla y disponibilidad; listado público de marcas con conteo de productos.
 - [ ] **RF-10** Ordenamiento de productos.
 - [ ] **RF-11** Detalle de producto.
 - [ ] **RF-12** Lectura de reseñas.

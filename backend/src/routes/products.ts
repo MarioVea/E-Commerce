@@ -14,6 +14,15 @@ productsRouter.get(
       tipo: query.tipo,
       idTipo: query.id_tipo,
       includeInactive: query.include_inactive === 'true',
+      marca: query.marca,
+      idMarca: query.id_marca,
+      precioMin: query.precio_min,
+      precioMax: query.precio_max,
+      color: query.color,
+      idColor: query.id_color,
+      talla: query.talla,
+      idTalla: query.id_talla,
+      disponible: query.disponible,
     })
     res.json(products)
   }),

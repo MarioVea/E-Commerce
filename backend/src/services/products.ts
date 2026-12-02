@@ -5,8 +5,9 @@ import { getIdByValue, lookups } from './lookups'
 import { getOrCreateDemoProvider } from './inventory'
 
 const PRODUCT_SELECT = `
-  id_producto, id_tipo, nombre_producto, descripcion_producto, imagen_url, activo,
+  id_producto, id_tipo, id_marca, nombre_producto, descripcion_producto, imagen_url, activo,
   tipo_producto ( id_tipo, nombre_tipo ),
+  marca ( id_marca, nombre_marca ),
   producto_color (
     id_producto_color, id_producto_talla, id_color, id_producto, disponible,
     precio_compra, precio_venta, margen_ganancia,
@@ -48,18 +49,92 @@ function shapeProduct(product: Producto): ProductResponse {
     activo: product.activo,
     tipo: product.tipo_producto?.nombre_tipo ?? null,
     id_tipo: product.id_tipo,
+    marca: product.marca?.nombre_marca ?? null,
+    id_marca: product.id_marca ?? null,
     precio: prices.length ? Math.min(...prices) : 0,
     stock: variantes.reduce((sum, variant) => sum + variant.stock, 0),
     variantes,
   }
 }
 
-export async function listProducts(params: {
+export interface ProductListParams {
   q?: string
   tipo?: string
   idTipo?: number
   includeInactive?: boolean
-}): Promise<ProductResponse[]> {
+  marca?: string
+  idMarca?: number
+  precioMin?: number
+  precioMax?: number
+  color?: string
+  idColor?: number
+  talla?: string
+  idTalla?: number
+  disponible?: boolean
+}
+
+function matchesProductFilters(
+  product: ProductResponse,
+  params: ProductListParams,
+): boolean {
+  if (params.precioMin !== undefined && product.precio < params.precioMin) {
+    return false
+  }
+
+  if (params.precioMax !== undefined && product.precio > params.precioMax) {
+    return false
+  }
+
+  if (params.idColor !== undefined) {
+    if (!product.variantes.some((variant) => variant.id_color === params.idColor)) {
+      return false
+    }
+  }
+
+  if (params.color) {
+    const color = params.color.trim().toLowerCase()
+    if (
+      !product.variantes.some(
+        (variant) => variant.color?.trim().toLowerCase() === color,
+      )
+    ) {
+      return false
+    }
+  }
+
+  if (params.idTalla !== undefined) {
+    if (!product.variantes.some((variant) => variant.id_talla === params.idTalla)) {
+      return false
+    }
+  }
+
+  if (params.talla) {
+    const talla = params.talla.trim().toLowerCase()
+    if (
+      !product.variantes.some(
+        (variant) => variant.talla?.trim().toLowerCase() === talla,
+      )
+    ) {
+      return false
+    }
+  }
+
+  if (params.disponible !== undefined) {
+    const hasStock = product.variantes.some(
+      (variant) => variant.disponible && variant.stock > 0,
+    )
+
+    if (hasStock !== params.disponible) {
+      return false
+    }
+  }
+
+  return true
+}
+
+export async function listProducts(
+  params: ProductListParams,
+): Promise<ProductResponse[]> {
   let query = supabaseAdmin
     .from('producto')
     .select(PRODUCT_SELECT)
@@ -81,6 +156,25 @@ export async function listProducts(params: {
     query = query.eq('id_tipo', tipoId)
   }
 
+  if (params.idMarca) {
+    query = query.eq('id_marca', params.idMarca)
+  } else if (params.marca) {
+    const { data: brand, error: brandError } = await supabaseAdmin
+      .from('marca')
+      .select('id_marca')
+      .eq('nombre_marca', params.marca)
+      .eq('activo', true)
+      .maybeSingle()
+
+    if (brandError) {
+      throw new ApiError(500, 'No se pudo consultar la marca')
+    }
+
+    if (!brand) return []
+
+    query = query.eq('id_marca', brand.id_marca)
+  }
+
   const searchTerm = normalizeSearchTerm(params.q)
 
   if (params.q?.trim()) {
@@ -94,7 +188,9 @@ export async function listProducts(params: {
   const { data, error } = await query
   if (error) throw new ApiError(500, error.message)
 
-  return ((data ?? []) as unknown as Producto[]).map(shapeProduct)
+  return ((data ?? []) as unknown as Producto[])
+    .map(shapeProduct)
+    .filter((product) => matchesProductFilters(product, params))
 }
 
 /**

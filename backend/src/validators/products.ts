@@ -1,19 +1,57 @@
 import { z } from 'zod'
 
-export const productListQuerySchema = z.object({
-  q: z
-    .string()
-    .trim()
-    .max(100, 'La búsqueda no puede superar los 100 caracteres')
-    .optional(),
-  tipo: z.string().trim().min(1, 'La categoría no es válida').optional(),
-  id_tipo: z.coerce
-    .number()
-    .int()
-    .positive('El identificador de la categoría no es válido')
-    .optional(),
-  include_inactive: z.enum(['true', 'false']).optional(),
-})
+export const productListQuerySchema = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .max(100, 'La búsqueda no puede superar los 100 caracteres')
+      .optional(),
+    tipo: z.string().trim().min(1, 'La categoría no es válida').optional(),
+    id_tipo: z.coerce
+      .number()
+      .int()
+      .positive('El identificador de la categoría no es válido')
+      .optional(),
+    marca: z.string().trim().min(1, 'La marca no es válida').optional(),
+    id_marca: z.coerce
+      .number()
+      .int()
+      .positive('El identificador de la marca no es válido')
+      .optional(),
+    precio_min: z.coerce.number().min(0, 'El precio mínimo no puede ser negativo').optional(),
+    precio_max: z.coerce.number().min(0, 'El precio máximo no puede ser negativo').optional(),
+    color: z.string().trim().min(1, 'El color no es válido').optional(),
+    id_color: z.coerce
+      .number()
+      .int()
+      .positive('El identificador del color no es válido')
+      .optional(),
+    talla: z.string().trim().min(1, 'La talla no es válida').optional(),
+    id_talla: z.coerce
+      .number()
+      .int()
+      .positive('El identificador de la talla no es válido')
+      .optional(),
+    disponible: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
+    include_inactive: z.enum(['true', 'false']).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.precio_min !== undefined &&
+      data.precio_max !== undefined &&
+      data.precio_min > data.precio_max
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['precio_min'],
+        message: 'El precio mínimo no puede ser mayor que el precio máximo',
+      })
+    }
+  })
 
 export const variantSchema = z.object({
   id_talla: z.coerce.number().int().positive(),
