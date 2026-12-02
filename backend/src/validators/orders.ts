@@ -60,3 +60,46 @@ export const updateOrderStatusSchema = z.object({
 export const orderHistoryQuerySchema = z.object({
   estado: z.enum(ORDER_STATES).optional(),
 })
+
+const dateOnlySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato AAAA-MM-DD')
+
+export const adminOrderListQuerySchema = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .max(100, 'La búsqueda no puede superar los 100 caracteres')
+      .optional(),
+    estado: z.enum(ORDER_STATES).optional(),
+    id_usuario: z.coerce
+      .number()
+      .int('El usuario debe ser un número entero')
+      .positive('El usuario no es válido')
+      .optional(),
+    id_metodo_pago: z.coerce
+      .number()
+      .int('El método de pago debe ser un número entero')
+      .positive('El método de pago no es válido')
+      .optional(),
+    desde: dateOnlySchema.optional(),
+    hasta: dateOnlySchema.optional(),
+    page: z.coerce
+      .number()
+      .int('La página debe ser un número entero')
+      .min(1, 'La página debe ser mayor que cero')
+      .default(1),
+    limit: z.coerce
+      .number()
+      .int('El límite debe ser un número entero')
+      .min(1, 'El límite debe ser mayor que cero')
+      .max(100, 'El límite no puede superar los 100 registros')
+      .default(20),
+  })
+  .refine(
+    (data) =>
+      !data.desde || !data.hasta || data.desde <= data.hasta,
+    'La fecha inicial no puede ser posterior a la fecha final',
+  )

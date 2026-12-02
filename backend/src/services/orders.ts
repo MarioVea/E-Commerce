@@ -40,6 +40,11 @@ const ORDER_SELECT = `
 
 export interface OrderHistoryFilters {
   estado?: string
+  q?: string
+  idUsuario?: number
+  idMetodoPago?: number
+  desde?: string
+  hasta?: string
 }
 
 function today(): string {
@@ -59,6 +64,7 @@ function sortStateHistory(
 function shapeOrder(order: Venta): Venta {
   return {
     ...order,
+    numero_pedido: `ORD-${String(order.id_venta).padStart(6, '0')}`,
     total_venta: Number(order.total_venta),
     subtotal: Number(order.subtotal ?? 0),
     impuestos: Number(order.impuestos ?? 0),
@@ -150,10 +156,47 @@ export async function listOrders(
     query = query.eq('id_estado_venta', estadoId)
   }
 
+  if (filters.idUsuario) {
+    query = query.eq('id_usuario', filters.idUsuario)
+  }
+
+  if (filters.idMetodoPago) {
+    query = query.eq('id_metodo_pago', filters.idMetodoPago)
+  }
+
+  if (filters.desde) {
+    query = query.gte('fecha_creacion', filters.desde)
+  }
+
+  if (filters.hasta) {
+    query = query.lte('fecha_creacion', `${filters.hasta}T23:59:59.999`)
+  }
+
   const { data, error } = await query
   if (error) throw new ApiError(500, error.message)
 
-  return ((data ?? []) as unknown as Venta[]).map(shapeOrder)
+  let orders = ((data ?? []) as unknown as Venta[]).map(shapeOrder)
+  const term = filters.q?.trim().toLowerCase()
+
+  if (term) {
+    orders = orders.filter((order) => {
+      const name = order.usuario
+        ? [order.usuario.nombre, order.usuario.primer_apellido, order.usuario.segundo_apellido]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+        : ''
+
+      return (
+        (order.numero_pedido ?? '').toLowerCase().includes(term) ||
+        String(order.id_venta).includes(term) ||
+        name.includes(term) ||
+        (order.envio_destinatario ?? '').toLowerCase().includes(term)
+      )
+    })
+  }
+
+  return orders
 }
 
 export async function getOrderForUser(

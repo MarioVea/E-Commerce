@@ -245,6 +245,7 @@ export interface VentaDetalle {
 
 export interface Venta {
   id_venta: number
+  numero_pedido?: string
   id_estado_venta: number
   id_usuario: number
   total_venta: string | number

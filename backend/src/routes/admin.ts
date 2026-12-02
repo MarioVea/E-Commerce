@@ -9,7 +9,10 @@ import {
   createProductSchema,
   updateProductSchema,
 } from '../validators/products'
-import { updateOrderStatusSchema } from '../validators/orders'
+import {
+  adminOrderListQuerySchema,
+  updateOrderStatusSchema,
+} from '../validators/orders'
 import { parseCatalogPayload } from '../validators/catalogs'
 import {
   createAdminUser,
@@ -87,6 +90,16 @@ function parseInventoryId(raw: string): number {
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new ApiError(400, 'El identificador de inventario no es válido')
+  }
+
+  return id
+}
+
+function parseOrderId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador del pedido no es válido')
   }
 
   return id
@@ -327,15 +340,40 @@ adminRouter.patch(
 adminRouter.get(
   '/orders',
   asyncHandler(async (req, res) => {
-    const orders = await listOrders(req.user!, true)
-    res.json(orders)
+    const {
+      q,
+      estado,
+      id_usuario,
+      id_metodo_pago,
+      desde,
+      hasta,
+      page,
+      limit,
+    } = adminOrderListQuerySchema.parse(req.query)
+
+    const orders = await listOrders(req.user!, true, {
+      q,
+      estado,
+      idUsuario: id_usuario,
+      idMetodoPago: id_metodo_pago,
+      desde,
+      hasta,
+    })
+
+    const total = orders.length
+    const start = (page - 1) * limit
+
+    res.setHeader('X-Total-Count', String(total))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(orders.slice(start, start + limit))
   }),
 )
 
 adminRouter.get(
   '/orders/:id',
   asyncHandler(async (req, res) => {
-    const order = await getOrder(Number(req.params.id))
+    const order = await getOrder(parseOrderId(req.params.id))
     res.json(order)
   }),
 )
@@ -344,7 +382,7 @@ adminRouter.patch(
   '/orders/:id/status',
   asyncHandler(async (req, res) => {
     const { estado } = updateOrderStatusSchema.parse(req.body)
-    const order = await updateOrderStatus(Number(req.params.id), estado)
+    const order = await updateOrderStatus(parseOrderId(req.params.id), estado)
     res.json(order)
   }),
 )
