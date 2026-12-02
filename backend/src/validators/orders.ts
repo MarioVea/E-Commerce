@@ -9,15 +9,33 @@ const ORDER_STATES = [
   'Devuelta',
 ] as const
 
+const orderItemSchema = z.object({
+  id_producto_color: z.coerce
+    .number()
+    .int('La variante debe ser un número entero')
+    .positive('La variante del producto no es válida'),
+  cantidad: z.coerce
+    .number()
+    .int('La cantidad debe ser un número entero')
+    .positive('La cantidad debe ser mayor que cero'),
+})
+
+export const orderItemsSchema = z.array(orderItemSchema).min(1, 'El carrito está vacío')
+
+const couponCodeSchema = z
+  .string()
+  .trim()
+  .min(1, 'El código del cupón es obligatorio')
+  .max(50, 'El código del cupón es demasiado largo')
+
 export const createOrderSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        id_producto_color: z.coerce.number().int().positive(),
-        cantidad: z.coerce.number().int().positive(),
-      }),
-    )
-    .min(1, 'El carrito está vacío'),
+  items: orderItemsSchema,
+  codigo_cupon: couponCodeSchema.optional(),
+})
+
+export const couponValidationSchema = z.object({
+  codigo: couponCodeSchema,
+  items: orderItemsSchema,
 })
 
 export const updateOrderStatusSchema = z.object({

@@ -11,6 +11,7 @@ import { accountRouter } from './routes/account'
 import { authRouter } from './routes/auth'
 import { brandsRouter } from './routes/brands'
 import { categoriesRouter } from './routes/categories'
+import { couponsRouter } from './routes/coupons'
 import { ordersRouter } from './routes/orders'
 import { productsRouter } from './routes/products'
 
@@ -33,6 +34,7 @@ app.use('/auth', authRouter)
 app.use('/products', productsRouter)
 app.use('/categories', categoriesRouter)
 app.use('/brands', brandsRouter)
+app.use('/coupons', couponsRouter)
 app.use('/account', requireAuth, accountRouter)
 app.use('/orders', requireAuth, ordersRouter)
 app.use('/admin', adminPublicRouter)

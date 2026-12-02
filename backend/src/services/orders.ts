@@ -4,6 +4,7 @@ import { ApiError } from '../utils/http'
 import type { Venta, VentaDetalle } from '../types/domain'
 import { getOrCreateProfile } from './users'
 import { lookups } from './lookups'
+import { applyCoupon, findCouponByCode } from './coupons'
 
 const ORDER_SELECT = `
   id_venta, id_estado_venta, id_usuario, total_venta,
@@ -110,21 +111,45 @@ export interface OrderItemInput {
   cantidad: number
 }
 
-export async function createOrder(user: User, items: OrderItemInput[]): Promise<Venta> {
+export interface PricedCartItem {
+  id_producto: number
+  id_tipo: number
+  id_producto_color: number
+  cantidad: number
+  precio: number
+  subtotal: number
+}
+
+const roundMoney = (value: number): number => Math.round(value * 100) / 100
+
+/**
+ * Loads the real variant prices and validates stock for every cart line.
+ * Duplicate lines for the same variant are merged before validation.
+ */
+export async function priceCart(
+  items: OrderItemInput[],
+): Promise<{ items: PricedCartItem[]; subtotal: number }> {
   if (items.length === 0) {
     throw new ApiError(400, 'El carrito está vacío')
   }
 
-  const profile = await getOrCreateProfile(user)
-  const estadoPendiente = await lookups.estadoVenta('Pendiente')
+  const quantities = new Map<number, number>()
 
-  const ids = items.map((item) => item.id_producto_color)
+  for (const item of items) {
+    quantities.set(
+      item.id_producto_color,
+      (quantities.get(item.id_producto_color) ?? 0) + item.cantidad,
+    )
+  }
+
+  const ids = [...quantities.keys()]
 
   const { data: variants, error: variantError } = await supabaseAdmin
     .from('producto_color')
     .select(
       `
       id_producto_color, id_producto, precio_venta, disponible,
+      producto ( id_tipo ),
       inventario ( id_inventario, stock )
     `,
     )
@@ -133,24 +158,26 @@ export async function createOrder(user: User, items: OrderItemInput[]): Promise<
   if (variantError) throw new ApiError(500, variantError.message)
 
   const variantMap = new Map(
-    ((variants ?? []) as Array<{
+    ((variants ?? []) as unknown as Array<{
       id_producto_color: number
       id_producto: number
       precio_venta: string | number
       disponible: boolean
+      producto?: { id_tipo: number } | null
       inventario?: { id_inventario: number; stock: number }[]
     }>).map((variant) => [variant.id_producto_color, variant]),
   )
 
-  let total = 0
+  let subtotal = 0
 
-  const details = items.map((item) => {
-    const variant = variantMap.get(item.id_producto_color)
+  const pricedItems = ids.map((idProductoColor) => {
+    const variant = variantMap.get(idProductoColor)
+    const cantidad = quantities.get(idProductoColor) ?? 0
 
-    if (!variant || !variant.disponible) {
+    if (!variant || !variant.disponible || !variant.producto) {
       throw new ApiError(
         400,
-        `La variante del producto ${item.id_producto_color} no está disponible`,
+        `La variante del producto ${idProductoColor} no está disponible`,
       )
     }
 
@@ -159,30 +186,51 @@ export async function createOrder(user: User, items: OrderItemInput[]): Promise<
       0,
     )
 
-    if (stock < item.cantidad) {
+    if (stock < cantidad) {
       throw new ApiError(
         400,
-        `No hay stock suficiente para la variante ${item.id_producto_color}`,
+        `No hay stock suficiente para la variante ${idProductoColor}`,
       )
     }
 
     const precio = Number(variant.precio_venta)
-    total += precio * item.cantidad
+    const lineTotal = roundMoney(precio * cantidad)
+    subtotal = roundMoney(subtotal + lineTotal)
 
     return {
       id_producto: variant.id_producto,
+      id_tipo: variant.producto.id_tipo,
       id_producto_color: variant.id_producto_color,
-      cantidad: item.cantidad,
+      cantidad,
       precio,
+      subtotal: lineTotal,
     }
   })
+
+  return { items: pricedItems, subtotal }
+}
+
+export async function createOrder(
+  user: User,
+  items: OrderItemInput[],
+  codigoCupon?: string,
+): Promise<Venta> {
+  const priced = await priceCart(items)
+  const profile = await getOrCreateProfile(user)
+  const estadoPendiente = await lookups.estadoVenta('Pendiente')
+
+  const coupon = codigoCupon ? await findCouponByCode(codigoCupon) : null
+  const application = coupon ? applyCoupon(coupon, priced.items) : null
 
   const { data: sale, error: saleError } = await supabaseAdmin
     .from('venta')
     .insert({
       id_estado_venta: estadoPendiente,
       id_usuario: profile.id_usuario,
-      total_venta: total,
+      subtotal: priced.subtotal,
+      descuento: application?.descuento ?? 0,
+      total_venta: application?.total ?? priced.subtotal,
+      id_cupon: coupon?.id_cupon ?? null,
     })
     .select('id_venta')
     .single()
@@ -190,19 +238,47 @@ export async function createOrder(user: User, items: OrderItemInput[]): Promise<
   if (saleError) throw new ApiError(400, saleError.message)
 
   const { error: detailError } = await supabaseAdmin.from('venta_detalle').insert(
-    details.map((detail) => ({
+    priced.items.map((detail) => ({
       id_venta: sale.id_venta,
       id_producto: detail.id_producto,
       id_producto_color: detail.id_producto_color,
       cantidad: detail.cantidad,
       precio: detail.precio,
-      subtotal: detail.precio * detail.cantidad,
+      subtotal: detail.subtotal,
     })),
   )
 
   if (detailError) {
     await supabaseAdmin.from('venta').delete().eq('id_venta', sale.id_venta)
     throw new ApiError(400, detailError.message)
+  }
+
+  if (coupon && application) {
+    const { error: useError } = await supabaseAdmin.from('cupon_uso').insert({
+      id_cupon: coupon.id_cupon,
+      id_venta: sale.id_venta,
+      id_usuario: profile.id_usuario,
+    })
+
+    if (useError) {
+      await supabaseAdmin.from('venta').delete().eq('id_venta', sale.id_venta)
+      throw new ApiError(400, 'No se pudo registrar el uso del cupón')
+    }
+
+    const { data: updated, error: couponUpdateError } = await supabaseAdmin
+      .from('cupon')
+      .update({ usos_actuales: coupon.usos_actuales + 1 })
+      .eq('id_cupon', coupon.id_cupon)
+      .eq('usos_actuales', coupon.usos_actuales)
+      .select('id_cupon')
+
+    if (couponUpdateError || !updated?.length) {
+      await supabaseAdmin.from('venta').delete().eq('id_venta', sale.id_venta)
+      throw new ApiError(
+        409,
+        'El cupón cambió mientras completabas la compra. Inténtalo de nuevo',
+      )
+    }
   }
 
   // El stock se descuenta automáticamente desde la base de datos mediante
