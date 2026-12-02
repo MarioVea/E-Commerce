@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-33 completados; RF-23 excluido).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-34 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -218,7 +218,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-31** Administración de pedidos: listado con búsqueda por número, cliente o destinatario, filtros por estado, usuario, método de pago y rango de fechas, paginación y detalle completo con cliente, totales, envío, pago, cupón, historial y líneas del pedido.
 - [x] **RF-32** Cambio de estado de pedido: máquina de estados con transiciones permitidas, rechazo de saltos inválidos y estados repetidos, control de concurrencia, fechas automáticas por estado y registro opcional de transportista y número de guía al enviar.
 - [x] **RF-33** Administración de clientes: listado de clientes con correo, estado, total de compras, total gastado, ticket promedio, última compra, cancelaciones y devoluciones; búsqueda por nombre o correo, filtros por estado y rango de fechas, y paginación.
-- [ ] **RF-34** Cupones y promociones.
+- [x] **RF-34** Cupones y promociones: CRUD administrativo de cupones con código normalizado, alcance por producto o categoría, vigencia, mínimo de compra y usos máximos; CRUD de promociones con productos asociados; baja lógica, validaciones y listados con búsqueda, filtro por estado y paginación.
 - [ ] **RF-35** Reportes de ventas.
 - [ ] **RF-36** Administración de usuarios y roles.
 - [ ] **RF-37** Cálculo de totales, impuestos y envío.

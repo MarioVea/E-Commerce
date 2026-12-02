@@ -66,6 +66,25 @@ import {
   inventoryListQuerySchema,
   updateInventorySchema,
 } from '../validators/inventory'
+import {
+  createCouponSchema,
+  createPromotionSchema,
+  marketingListQuerySchema,
+  updateCouponSchema,
+  updatePromotionSchema,
+} from '../validators/marketing'
+import {
+  createCoupon,
+  createPromotion,
+  deactivateCoupon,
+  deactivatePromotion,
+  getCouponAdmin,
+  getPromotionAdmin,
+  listCoupons,
+  listPromotions,
+  updateCoupon,
+  updatePromotion,
+} from '../services/marketing'
 
 function parseProductId(raw: string): number {
   const id = Number(raw)
@@ -92,6 +111,16 @@ function parseInventoryId(raw: string): number {
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new ApiError(400, 'El identificador de inventario no es válido')
+  }
+
+  return id
+}
+
+function parseMarketingId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador no es válido')
   }
 
   return id
@@ -431,6 +460,102 @@ adminRouter.patch(
       message: 'Respuesta de soporte registrada correctamente',
       solicitud: request,
     })
+  }),
+)
+
+/* ------------------------------------------------------------------ */
+/* Cupones y promociones                                               */
+/* ------------------------------------------------------------------ */
+
+adminRouter.get(
+  '/coupons',
+  asyncHandler(async (req, res) => {
+    const { page, limit, ...filters } = marketingListQuerySchema.parse(
+      req.query,
+    )
+    const coupons = await listCoupons(filters)
+    const start = (page - 1) * limit
+
+    res.setHeader('X-Total-Count', String(coupons.length))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(coupons.slice(start, start + limit))
+  }),
+)
+
+adminRouter.get(
+  '/coupons/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await getCouponAdmin(parseMarketingId(req.params.id)))
+  }),
+)
+
+adminRouter.post(
+  '/coupons',
+  asyncHandler(async (req, res) => {
+    const input = createCouponSchema.parse(req.body)
+    res.status(201).json(await createCoupon(input))
+  }),
+)
+
+adminRouter.put(
+  '/coupons/:id',
+  asyncHandler(async (req, res) => {
+    const input = updateCouponSchema.parse(req.body)
+    res.json(await updateCoupon(parseMarketingId(req.params.id), input))
+  }),
+)
+
+adminRouter.delete(
+  '/coupons/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await deactivateCoupon(parseMarketingId(req.params.id)))
+  }),
+)
+
+adminRouter.get(
+  '/promotions',
+  asyncHandler(async (req, res) => {
+    const { page, limit, ...filters } = marketingListQuerySchema.parse(
+      req.query,
+    )
+    const promotions = await listPromotions(filters)
+    const start = (page - 1) * limit
+
+    res.setHeader('X-Total-Count', String(promotions.length))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(promotions.slice(start, start + limit))
+  }),
+)
+
+adminRouter.get(
+  '/promotions/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await getPromotionAdmin(parseMarketingId(req.params.id)))
+  }),
+)
+
+adminRouter.post(
+  '/promotions',
+  asyncHandler(async (req, res) => {
+    const input = createPromotionSchema.parse(req.body)
+    res.status(201).json(await createPromotion(input))
+  }),
+)
+
+adminRouter.put(
+  '/promotions/:id',
+  asyncHandler(async (req, res) => {
+    const input = updatePromotionSchema.parse(req.body)
+    res.json(await updatePromotion(parseMarketingId(req.params.id), input))
+  }),
+)
+
+adminRouter.delete(
+  '/promotions/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await deactivatePromotion(parseMarketingId(req.params.id)))
   }),
 )
 
