@@ -85,6 +85,15 @@ import {
   updateCoupon,
   updatePromotion,
 } from '../services/marketing'
+import {
+  getSalesReport,
+  getSalesSummary,
+  getTopProducts,
+} from '../services/reports'
+import {
+  reportQuerySchema,
+  topProductsQuerySchema,
+} from '../validators/reports'
 
 function parseProductId(raw: string): number {
   const id = Number(raw)
@@ -616,6 +625,30 @@ adminRouter.put(
     const input = updateAdminUserSchema.parse(req.body)
     const user = await updateAdminUser(Number(req.params.id), input)
     res.json(user)
+  }),
+)
+
+adminRouter.get(
+  '/reports/summary',
+  asyncHandler(async (req, res) => {
+    const filters = reportQuerySchema.parse(req.query)
+    res.json(await getSalesSummary(filters))
+  }),
+)
+
+adminRouter.get(
+  '/reports/sales',
+  asyncHandler(async (req, res) => {
+    const filters = reportQuerySchema.parse(req.query)
+    res.json(await getSalesReport(filters))
+  }),
+)
+
+adminRouter.get(
+  '/reports/products',
+  asyncHandler(async (req, res) => {
+    const filters = topProductsQuerySchema.parse(req.query)
+    res.json(await getTopProducts(filters))
   }),
 )
 
