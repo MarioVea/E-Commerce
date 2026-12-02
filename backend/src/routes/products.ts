@@ -23,6 +23,7 @@ productsRouter.get(
       talla: query.talla,
       idTalla: query.id_talla,
       disponible: query.disponible,
+      orden: query.orden,
     })
     res.json(products)
   }),

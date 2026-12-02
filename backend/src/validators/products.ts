@@ -1,5 +1,16 @@
 import { z } from 'zod'
 
+export const PRODUCT_ORDERS = [
+  'precio_asc',
+  'precio_desc',
+  'novedad',
+  'nombre_asc',
+  'nombre_desc',
+  'popularidad',
+] as const
+
+export type ProductOrder = (typeof PRODUCT_ORDERS)[number]
+
 export const productListQuerySchema = z
   .object({
     q: z
@@ -37,6 +48,9 @@ export const productListQuerySchema = z
       .enum(['true', 'false'])
       .transform((value) => value === 'true')
       .optional(),
+    orden: z.enum(PRODUCT_ORDERS, {
+      message: 'El criterio de ordenamiento no es válido',
+    }).optional(),
     include_inactive: z.enum(['true', 'false']).optional(),
   })
   .superRefine((data, ctx) => {

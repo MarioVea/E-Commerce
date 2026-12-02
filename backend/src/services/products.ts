@@ -3,6 +3,7 @@ import { ApiError } from '../utils/http'
 import type { Producto, ProductResponse } from '../types/domain'
 import { getIdByValue, lookups } from './lookups'
 import { getOrCreateDemoProvider } from './inventory'
+import type { ProductOrder } from '../validators/products'
 
 const PRODUCT_SELECT = `
   id_producto, id_tipo, id_marca, nombre_producto, descripcion_producto, imagen_url, activo,
@@ -71,6 +72,7 @@ export interface ProductListParams {
   talla?: string
   idTalla?: number
   disponible?: boolean
+  orden?: ProductOrder
 }
 
 function matchesProductFilters(
@@ -132,6 +134,82 @@ function matchesProductFilters(
   return true
 }
 
+interface PopularityInfo {
+  unidadesVendidas: number
+  calificacionPromedio: number
+}
+
+async function getPopularityMap(): Promise<Map<number, PopularityInfo>> {
+  const { data, error } = await supabaseAdmin
+    .from('vw_producto_popularidad')
+    .select('id_producto, unidades_vendidas, calificacion_promedio')
+
+  if (error) {
+    throw new ApiError(500, 'No se pudo consultar la popularidad de los productos')
+  }
+
+  const popularity = new Map<number, PopularityInfo>()
+
+  for (const row of data ?? []) {
+    popularity.set(Number(row.id_producto), {
+      unidadesVendidas: Number(row.unidades_vendidas ?? 0),
+      calificacionPromedio: Number(row.calificacion_promedio ?? 0),
+    })
+  }
+
+  return popularity
+}
+
+function sortProducts(
+  products: ProductResponse[],
+  orden: ProductOrder,
+  popularity?: Map<number, PopularityInfo>,
+): ProductResponse[] {
+  const sorted = [...products]
+
+  sorted.sort((a, b) => {
+    switch (orden) {
+      case 'precio_asc': {
+        const priceA = a.precio > 0 ? a.precio : Number.POSITIVE_INFINITY
+        const priceB = b.precio > 0 ? b.precio : Number.POSITIVE_INFINITY
+        return priceA - priceB || a.id_producto - b.id_producto
+      }
+      case 'precio_desc': {
+        const priceA = a.precio > 0 ? a.precio : Number.NEGATIVE_INFINITY
+        const priceB = b.precio > 0 ? b.precio : Number.NEGATIVE_INFINITY
+        return priceB - priceA || a.id_producto - b.id_producto
+      }
+      case 'novedad':
+        return b.id_producto - a.id_producto
+      case 'nombre_asc':
+        return (
+          a.nombre_producto.localeCompare(b.nombre_producto, 'es', {
+            sensitivity: 'base',
+          }) || a.id_producto - b.id_producto
+        )
+      case 'nombre_desc':
+        return (
+          b.nombre_producto.localeCompare(a.nombre_producto, 'es', {
+            sensitivity: 'base',
+          }) || a.id_producto - b.id_producto
+        )
+      case 'popularidad': {
+        const infoA = popularity?.get(a.id_producto)
+        const infoB = popularity?.get(b.id_producto)
+        return (
+          (infoB?.unidadesVendidas ?? 0) - (infoA?.unidadesVendidas ?? 0) ||
+          (infoB?.calificacionPromedio ?? 0) - (infoA?.calificacionPromedio ?? 0) ||
+          b.id_producto - a.id_producto
+        )
+      }
+      default:
+        return a.id_producto - b.id_producto
+    }
+  })
+
+  return sorted
+}
+
 export async function listProducts(
   params: ProductListParams,
 ): Promise<ProductResponse[]> {
@@ -188,9 +266,18 @@ export async function listProducts(
   const { data, error } = await query
   if (error) throw new ApiError(500, error.message)
 
-  return ((data ?? []) as unknown as Producto[])
+  const filtered = ((data ?? []) as unknown as Producto[])
     .map(shapeProduct)
     .filter((product) => matchesProductFilters(product, params))
+
+  if (!params.orden) {
+    return filtered
+  }
+
+  const popularity =
+    params.orden === 'popularidad' ? await getPopularityMap() : undefined
+
+  return sortProducts(filtered, params.orden, popularity)
 }
 
 /**
