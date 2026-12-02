@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-16 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-17 completados).
 
 **Leyenda:**
 
@@ -202,7 +202,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-14** Lista de deseos: consultar, agregar (idempotente) y eliminar productos, con detalle completo del producto y fecha de agregado.
 - [x] **RF-15** Agregar al carrito: implementado en el `CartContext` del frontend con persistencia en `localStorage`, límite por stock y validación de disponibilidad y existencias al confirmar el checkout.
 - [x] **RF-16** Quitar del carrito: `removeItem` elimina la variante del carrito local y el cambio se persiste; el backend rechaza carritos vacíos o variantes no disponibles.
-- [ ] **RF-17** Cambiar cantidad en el carrito.
+- [x] **RF-17** Cambiar cantidad en el carrito: `updateQuantity` limita la cantidad entre 1 y el stock disponible, elimina la línea al llegar a cero y el checkout revalida cantidades y existencias.
 - [ ] **RF-18** Cupones.
 - [ ] **RF-19** Dirección de envío en checkout.
 - [ ] **RF-20** Método de envío en checkout.
