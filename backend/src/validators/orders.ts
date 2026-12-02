@@ -41,6 +41,11 @@ export const createOrderSchema = z.object({
     .int('El método de envío debe ser un número entero')
     .positive('El método de envío no es válido')
     .optional(),
+  id_metodo_pago: z.coerce
+    .number()
+    .int('El método de pago debe ser un número entero')
+    .positive('El método de pago no es válido')
+    .optional(),
 })
 
 export const couponValidationSchema = z.object({

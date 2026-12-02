@@ -5,6 +5,7 @@ import type { Direccion, Venta, VentaDetalle } from '../types/domain'
 import { getOrCreateProfile } from './users'
 import { lookups } from './lookups'
 import { applyCoupon, findCouponByCode } from './coupons'
+import { getPaymentMethod } from './payments'
 import { getShippingMethod } from './shipping'
 
 const ORDER_SELECT = `
@@ -215,6 +216,7 @@ export interface CreateOrderOptions {
   codigoCupon?: string
   idDireccionEnvio?: number
   idMetodoEnvio?: number
+  idMetodoPago?: number
 }
 
 export interface ShippingSnapshot {
@@ -323,6 +325,9 @@ export async function createOrder(
     ? await getShippingMethod(options.idMetodoEnvio)
     : null
   const shippingCost = shippingMethod?.costo ?? 0
+  const paymentMethod = options.idMetodoPago
+    ? await getPaymentMethod(options.idMetodoPago)
+    : null
   const total = roundMoney((application?.total ?? priced.subtotal) + shippingCost)
 
   const { data: sale, error: saleError } = await supabaseAdmin
@@ -336,6 +341,7 @@ export async function createOrder(
       total_venta: total,
       id_cupon: coupon?.id_cupon ?? null,
       id_metodo_envio: shippingMethod?.id_metodo_envio ?? null,
+      id_metodo_pago: paymentMethod?.id_metodo_pago ?? null,
       ...shipping,
     })
     .select('id_venta')

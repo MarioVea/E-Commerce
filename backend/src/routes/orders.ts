@@ -24,12 +24,18 @@ function parseOrderId(raw: string): number {
 ordersRouter.post(
   '/',
   asyncHandler(async (req, res) => {
-    const { items, codigo_cupon, id_direccion_envio, id_metodo_envio } =
-      createOrderSchema.parse(req.body)
+    const {
+      items,
+      codigo_cupon,
+      id_direccion_envio,
+      id_metodo_envio,
+      id_metodo_pago,
+    } = createOrderSchema.parse(req.body)
     const order = await createOrder(req.user!, items, {
       codigoCupon: codigo_cupon,
       idDireccionEnvio: id_direccion_envio,
       idMetodoEnvio: id_metodo_envio,
+      idMetodoPago: id_metodo_pago,
     })
     res.status(201).json(order)
   }),

@@ -118,6 +118,13 @@ export interface MetodoEnvio {
   activo: boolean
 }
 
+export interface MetodoPago {
+  id_metodo_pago: number
+  nombre: string
+  descripcion: string | null
+  activo: boolean
+}
+
 export interface VentaDetalle {
   id_venta_detalle: number
   id_venta: number
