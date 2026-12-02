@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-12 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-13 completados).
 
 **Leyenda:**
 
@@ -198,7 +198,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-10** Ordenamiento de productos: precio ascendente/descendente, novedad, nombre y popularidad, con whitelist de criterios y compatibilidad con filtros.
 - [x] **RF-11** Detalle de producto: descripción, marca, categoría, galería, rango de precios, stock total, disponibilidad y stock por variante; solo productos activos para clientes.
 - [x] **RF-12** Lectura de reseñas: listado público de reseñas aprobadas con autor abreviado, resumen de calificación promedio y total integrado en el detalle del producto.
-- [ ] **RF-13** Escritura de reseñas.
+- [x] **RF-13** Escritura de reseñas: creación autenticada con calificación de 1 a 5 y comentario opcional, edición y eliminación de la reseña propia, y control de una reseña por producto y usuario.
 - [ ] **RF-14** Lista de deseos.
 - [ ] **RF-15** Agregar al carrito.
 - [ ] **RF-16** Quitar del carrito.
