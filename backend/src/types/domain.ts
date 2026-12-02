@@ -109,6 +109,15 @@ export interface Direccion {
   fecha_actualizacion: string
 }
 
+export interface MetodoEnvio {
+  id_metodo_envio: number
+  nombre: string
+  descripcion: string | null
+  costo: number
+  dias_estimados: number | null
+  activo: boolean
+}
+
 export interface VentaDetalle {
   id_venta_detalle: number
   id_venta: number

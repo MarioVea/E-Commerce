@@ -14,6 +14,7 @@ import { categoriesRouter } from './routes/categories'
 import { couponsRouter } from './routes/coupons'
 import { ordersRouter } from './routes/orders'
 import { productsRouter } from './routes/products'
+import { shippingRouter } from './routes/shipping'
 
 const app = express()
 
@@ -35,6 +36,7 @@ app.use('/products', productsRouter)
 app.use('/categories', categoriesRouter)
 app.use('/brands', brandsRouter)
 app.use('/coupons', couponsRouter)
+app.use('/shipping-methods', shippingRouter)
 app.use('/account', requireAuth, accountRouter)
 app.use('/orders', requireAuth, ordersRouter)
 app.use('/admin', adminPublicRouter)
