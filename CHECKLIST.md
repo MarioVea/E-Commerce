@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-14 completados).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-15 completados).
 
 **Leyenda:**
 
@@ -200,7 +200,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-12** Lectura de reseñas: listado público de reseñas aprobadas con autor abreviado, resumen de calificación promedio y total integrado en el detalle del producto.
 - [x] **RF-13** Escritura de reseñas: creación autenticada con calificación de 1 a 5 y comentario opcional, edición y eliminación de la reseña propia, y control de una reseña por producto y usuario.
 - [x] **RF-14** Lista de deseos: consultar, agregar (idempotente) y eliminar productos, con detalle completo del producto y fecha de agregado.
-- [ ] **RF-15** Agregar al carrito.
+- [x] **RF-15** Agregar al carrito: implementado en el `CartContext` del frontend con persistencia en `localStorage`, límite por stock y validación de disponibilidad y existencias al confirmar el checkout.
 - [ ] **RF-16** Quitar del carrito.
 - [ ] **RF-17** Cambiar cantidad en el carrito.
 - [ ] **RF-18** Cupones.
