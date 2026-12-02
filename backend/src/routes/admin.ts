@@ -18,10 +18,12 @@ import {
   createAdminUser,
   createProfile,
   getOrCreateProfile,
+  listCustomers,
   listUsersWithEmail,
   splitFullName,
   updateAdminUser,
 } from '../services/users'
+import { customerListQuerySchema } from '../validators/customers'
 import {
   listSupportRequests,
   respondSupportRequest,
@@ -435,6 +437,37 @@ adminRouter.patch(
 /* ------------------------------------------------------------------ */
 /* Users and stats                                                     */
 /* ------------------------------------------------------------------ */
+
+adminRouter.get(
+  '/customers',
+  asyncHandler(async (req, res) => {
+    const {
+      q,
+      id_estado,
+      solo_con_compras,
+      desde,
+      hasta,
+      page,
+      limit,
+    } = customerListQuerySchema.parse(req.query)
+
+    const customers = await listCustomers({
+      q,
+      idEstado: id_estado,
+      soloConCompras: solo_con_compras,
+      desde,
+      hasta,
+    })
+
+    const total = customers.length
+    const start = (page - 1) * limit
+
+    res.setHeader('X-Total-Count', String(total))
+    res.setHeader('X-Page', String(page))
+    res.setHeader('X-Limit', String(limit))
+    res.json(customers.slice(start, start + limit))
+  }),
+)
 
 adminRouter.get(
   '/users',

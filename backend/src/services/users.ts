@@ -256,6 +256,143 @@ export async function listUsersWithEmail(): Promise<AdminUserResponse[]> {
   }))
 }
 
+export interface CustomerSummary extends AdminUserResponse {
+  total_compras: number
+  total_gastado: number
+  ticket_promedio: number
+  ultima_compra: string | null
+  compras_canceladas: number
+  compras_devueltas: number
+}
+
+export interface CustomerListFilters {
+  q?: string
+  idEstado?: number
+  soloConCompras?: boolean
+  desde?: string
+  hasta?: string
+}
+
+interface SaleAggregate {
+  id_usuario: number
+  total_venta: string | number
+  fecha_creacion: string
+  estado_venta?: { nombre_estado: string } | null
+}
+
+interface CustomerStats {
+  total_compras: number
+  total_gastado: number
+  ultima_compra: string | null
+  compras_canceladas: number
+  compras_devueltas: number
+}
+
+function emptyStats(): CustomerStats {
+  return {
+    total_compras: 0,
+    total_gastado: 0,
+    ultima_compra: null,
+    compras_canceladas: 0,
+    compras_devueltas: 0,
+  }
+}
+
+export async function listCustomers(
+  filters: CustomerListFilters = {},
+): Promise<CustomerSummary[]> {
+  const [users, tipoCliente] = await Promise.all([
+    listUsersWithEmail(),
+    lookups.tipoCliente(),
+  ])
+
+  let customers = users.filter((user) => user.tipo_usuario === tipoCliente)
+
+  if (filters.idEstado) {
+    customers = customers.filter((user) => user.id_estado === filters.idEstado)
+  }
+
+  let salesQuery = supabaseAdmin
+    .from('venta')
+    .select(
+      'id_usuario, total_venta, fecha_creacion, estado_venta ( nombre_estado )',
+    )
+
+  if (filters.desde) {
+    salesQuery = salesQuery.gte('fecha_creacion', filters.desde)
+  }
+
+  if (filters.hasta) {
+    salesQuery = salesQuery.lte('fecha_creacion', `${filters.hasta}T23:59:59.999`)
+  }
+
+  const { data: sales, error: salesError } = await salesQuery
+
+  if (salesError) {
+    throw new ApiError(500, 'No se pudieron consultar las compras de los clientes')
+  }
+
+  const statsByUser = new Map<number, CustomerStats>()
+
+  for (const sale of (sales ?? []) as unknown as SaleAggregate[]) {
+    const idUsuario = Number(sale.id_usuario)
+    const stats = statsByUser.get(idUsuario) ?? emptyStats()
+    const total = Number(sale.total_venta ?? 0)
+    const state = sale.estado_venta?.nombre_estado
+    const isCancelled = state === 'Cancelada'
+    const isReturned = state === 'Devuelta'
+
+    stats.total_compras += 1
+    stats.total_gastado += total
+    if (isCancelled) stats.compras_canceladas += 1
+    if (isReturned) stats.compras_devueltas += 1
+
+    if (!stats.ultima_compra || sale.fecha_creacion > stats.ultima_compra) {
+      stats.ultima_compra = sale.fecha_creacion
+    }
+
+    statsByUser.set(idUsuario, stats)
+  }
+
+  let result: CustomerSummary[] = customers.map((customer) => {
+    const stats = statsByUser.get(customer.id_usuario) ?? emptyStats()
+    return {
+      ...customer,
+      ...stats,
+      ticket_promedio:
+        stats.total_compras > 0
+          ? Math.round((stats.total_gastado / stats.total_compras) * 100) / 100
+          : 0,
+    }
+  })
+
+  const search = filters.q?.trim().toLowerCase()
+
+  if (search) {
+    result = result.filter((customer) => {
+      const name = [
+        customer.nombre,
+        customer.primer_apellido,
+        customer.segundo_apellido,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+
+      return (
+        name.includes(search) ||
+        (customer.email ?? '').toLowerCase().includes(search)
+      )
+    })
+  }
+
+  if (filters.soloConCompras) {
+    result = result.filter((customer) => customer.total_compras > 0)
+  }
+
+  return result
+}
+
 export async function createAdminUser(
   input: CreateAdminUserInput,
 ): Promise<AdminUserResponse> {
