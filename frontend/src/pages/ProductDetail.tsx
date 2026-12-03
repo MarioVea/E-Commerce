@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ShoppingBag } from 'lucide-react'
+import {
+  PackageCheck,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react'
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
@@ -113,6 +119,23 @@ export default function ProductDetail() {
       ) ?? null
     )
   }, [data, selectedColorId, selectedTallaId])
+
+  const deliveryRange = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat('es-MX', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    })
+    const start = new Date()
+    start.setDate(start.getDate() + 3)
+    const end = new Date()
+    end.setDate(end.getDate() + 5)
+
+    return {
+      start: formatter.format(start),
+      end: formatter.format(end),
+    }
+  }, [])
 
   useEffect(() => {
     if (!variant) return
@@ -560,6 +583,104 @@ export default function ProductDetail() {
             >
               {hasStock ? 'Agregar al carrito' : 'Producto agotado'}
             </Button>
+          </div>
+
+          {/* Entrega y confianza */}
+          <div className="mt-6 divide-y divide-line rounded-card border border-line bg-cream shadow-soft">
+            <div className="flex items-start gap-3 px-4 py-3.5">
+              <Truck
+                className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">
+                  Entrega estimada
+                </p>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+                  {hasStock ? (
+                    <>
+                      Recíbelo entre el{' '}
+                      <span className="font-medium text-ink">
+                        {deliveryRange.start}
+                      </span>{' '}
+                      y el{' '}
+                      <span className="font-medium text-ink">
+                        {deliveryRange.end}
+                      </span>
+                      .
+                    </>
+                  ) : (
+                    'Vuelve pronto: estamos reponiendo este modelo.'
+                  )}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Envío gratis en compras desde $999 MXN.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 px-4 py-3.5">
+              <PackageCheck
+                className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">
+                  Disponibilidad
+                </p>
+                <p className="mt-0.5 flex items-center gap-2 text-sm leading-relaxed text-ink-muted">
+                  <span
+                    className={cn(
+                      'inline-block h-2 w-2 shrink-0 rounded-full',
+                      hasStock ? 'bg-success' : 'bg-danger',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {hasStock
+                    ? `Disponible · ${variant?.stock} ${
+                        variant?.stock === 1 ? 'unidad' : 'unidades'
+                      } listas para enviarse`
+                    : 'Agotado por el momento'}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  {variant
+                    ? `${variant.color ?? 'Color'} / ${
+                        variant.talla ?? 'Única'
+                      } seleccionado`
+                    : 'Selecciona color y talla para confirmar el stock.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 px-4 py-3.5">
+              <ShieldCheck
+                className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">
+                  Compra protegida
+                </p>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+                  Pago seguro y datos cifrados en todo el proceso.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 px-4 py-3.5">
+              <RotateCcw
+                className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">
+                  Devoluciones fáciles
+                </p>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+                  Tienes 30 días para cambiar o devolver tu pedido.
+                </p>
+              </div>
+            </div>
           </div>
 
           {message && (
