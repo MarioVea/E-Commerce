@@ -717,6 +717,57 @@ export async function createOrder(
   return getOrder(Number(sale.id_venta))
 }
 
+/**
+ * Removes the coupon usage linked to an order and frees one use.
+ * Failures are logged but do not block cancellation/return.
+ */
+async function releaseCouponUsage(orderId: number): Promise<void> {
+  const { data: usages, error } = await supabaseAdmin
+    .from('cupon_uso')
+    .select('id_cupon_uso, id_cupon')
+    .eq('id_venta', orderId)
+
+  if (error) {
+    console.error('[orders.releaseCouponUsage]', error)
+    return
+  }
+
+  for (const usage of usages ?? []) {
+    const { error: deleteError } = await supabaseAdmin
+      .from('cupon_uso')
+      .delete()
+      .eq('id_cupon_uso', usage.id_cupon_uso)
+
+    if (deleteError) {
+      console.error('[orders.releaseCouponUsage.delete]', deleteError)
+      continue
+    }
+
+    const { data: coupon, error: couponError } = await supabaseAdmin
+      .from('cupon')
+      .select('usos_actuales')
+      .eq('id_cupon', usage.id_cupon)
+      .maybeSingle()
+
+    if (couponError || !coupon) {
+      console.error('[orders.releaseCouponUsage.coupon]', couponError)
+      continue
+    }
+
+    const current = Number(coupon.usos_actuales ?? 0)
+    if (current <= 0) continue
+
+    const { error: updateError } = await supabaseAdmin
+      .from('cupon')
+      .update({ usos_actuales: current - 1 })
+      .eq('id_cupon', usage.id_cupon)
+
+    if (updateError) {
+      console.error('[orders.releaseCouponUsage.update]', updateError)
+    }
+  }
+}
+
 export function assertOrderCanBeCancelled(
   state: string | null | undefined,
 ): void {
@@ -778,6 +829,8 @@ export async function cancelOrder(
     )
   }
 
+  await releaseCouponUsage(id)
+
   // El stock se repone automáticamente desde la base de datos (RF-38).
 
   return getOrder(id)
@@ -813,6 +866,8 @@ export async function returnOrder(
       'No se pudo registrar la devolución del pedido. Inténtalo de nuevo',
     )
   }
+
+  await releaseCouponUsage(id)
 
   // El stock se repone automáticamente desde la base de datos (RF-38).
 
@@ -901,6 +956,10 @@ export async function updateOrderStatus(
       409,
       'El estado del pedido cambió mientras intentabas actualizarlo. Recarga e inténtalo de nuevo',
     )
+  }
+
+  if (estado === 'Cancelada' || estado === 'Devuelta') {
+    await releaseCouponUsage(id)
   }
 
   // La reposición de stock la realiza el trigger de estado de venta (RF-38).
