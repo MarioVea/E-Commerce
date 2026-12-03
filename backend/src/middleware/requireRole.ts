@@ -5,12 +5,12 @@ import type { AppRole } from '../types/express'
 export function requireRole(role: AppRole) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user) {
-      next(new ApiError(401, 'Authentication required'))
+      next(new ApiError(401, 'Se requiere iniciar sesión'))
       return
     }
 
     if (req.role !== role) {
-      next(new ApiError(403, 'Insufficient permissions'))
+      next(new ApiError(403, 'No tienes permisos para realizar esta acción'))
       return
     }
 

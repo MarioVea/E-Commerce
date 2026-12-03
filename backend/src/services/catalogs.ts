@@ -5,6 +5,7 @@ interface CatalogConfig {
   table: string
   pk: string
   fields: string[]
+  orderBy?: string
 }
 
 const CATALOGS: Record<string, CatalogConfig> = {
@@ -12,6 +13,7 @@ const CATALOGS: Record<string, CatalogConfig> = {
     table: 'tipo_producto',
     pk: 'id_tipo',
     fields: ['nombre_tipo'],
+    orderBy: 'nombre_tipo',
   },
   colores: {
     table: 'color',
@@ -54,7 +56,7 @@ const CATALOGS: Record<string, CatalogConfig> = {
 function getConfig(key: string): CatalogConfig {
   const config = CATALOGS[key]
   if (!config) {
-    throw new ApiError(404, `Unknown catalog: ${key}`)
+    throw new ApiError(404, `El catálogo "${key}" no existe`)
   }
   return config
 }
@@ -124,7 +126,7 @@ function toApiError(error: { code?: string; message: string }): ApiError {
       'No se puede eliminar: el registro está en uso por otros datos',
     )
   }
-  return new ApiError(400, error.message)
+  return new ApiError(400, 'No se pudo completar la operación del catálogo')
 }
 
 export function catalogKeys(): string[] {
@@ -136,7 +138,7 @@ export async function listCatalog(key: string) {
   const { data, error } = await supabaseAdmin
     .from(config.table)
     .select('*')
-    .order(config.pk)
+    .order(config.orderBy ?? config.pk)
 
   if (error) throw toApiError(error)
   return data ?? []
@@ -172,7 +174,7 @@ export async function updateCatalogItem(
     .maybeSingle()
 
   if (error) throw toApiError(error)
-  if (!data) throw new ApiError(404, 'Catalog item not found')
+  if (!data) throw new ApiError(404, 'El registro del catálogo no existe')
   return data
 }
 
@@ -186,7 +188,16 @@ export async function deleteCatalogItem(key: string, id: number) {
     .select(config.pk)
     .maybeSingle()
 
-  if (error) throw toApiError(error)
-  if (!data) throw new ApiError(404, 'Catalog item not found')
+  if (error) {
+    if (error.code === '23503' && key === 'tipos-producto') {
+      throw new ApiError(
+        409,
+        'No se puede eliminar el tipo de producto porque tiene productos asociados',
+      )
+    }
+    throw toApiError(error)
+  }
+
+  if (!data) throw new ApiError(404, 'El registro del catálogo no existe')
   return { deleted: true }
 }

@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Endpoints y pantallas pendientes.
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-38 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -109,6 +109,10 @@ supabase/migrations/20261201120000_agregar_requisitos_funcionales_faltantes.sql
 - [x] Ajustar `fn_venta_total` para incluir impuestos, envío y descuento.
 - [x] Crear trigger de recálculo del total.
 - [x] Rellenar pedidos existentes con valores por defecto.
+- [x] Resolver impuesto activo por país/región con respaldo al impuesto general.
+- [x] Calcular impuestos sobre el subtotal con descuento aplicado.
+- [x] Incluir impuestos, descuento, envío y total en la confirmación del pedido.
+- [x] Exponer cotización previa del pedido con desglose de totales.
 
 ### RF-38 — Descuento automático de inventario
 
@@ -124,6 +128,8 @@ supabase/migrations/20261201120000_agregar_requisitos_funcionales_faltantes.sql
 - [x] Reponer stock al pasar a `Cancelada` o `Devuelta`.
 - [x] Volver a descontar si el pedido sale de esos estados.
 - [x] Lanzar excepción y revertir la transacción si no hay stock suficiente.
+- [x] Confirmar que el backend no ajusta stock manualmente en pedidos, cancelaciones ni devoluciones.
+- [x] Traducir el error de stock insuficiente del trigger a un mensaje en español y código `409`.
 
 ### Reportes — RF-35
 
@@ -181,6 +187,48 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [ ] Crear endpoints de devoluciones y reembolsos.
 - [ ] Crear endpoints de reportes.
 - [ ] Actualizar validadores y tipos TypeScript.
+
+---
+
+## Fase 3.1 — Implementación backend por requisito
+
+- [x] **RF-01** Registro de cliente: validación de datos personales, correo normalizado, contraseña mínima, fecha válida y respuestas de error en español.
+- [x] **RF-02** Inicio de sesión: correo normalizado, credenciales inválidas, cuenta deshabilitada, límite de intentos y recuperación del perfil en español.
+- [x] **RF-03** Recuperación de contraseña: solicitud de enlace por correo y restablecimiento con sesión de recuperación, con mensajes en español y URL de retorno configurable.
+- [x] **RF-04** Edición del perfil: endpoint protegido `PATCH /account/profile`, validación de nombres, apellidos y fecha de nacimiento, con recálculo de edad y mensajes en español.
+- [x] **RF-05** Gestión de direcciones: listado, alta, edición, eliminación lógica y dirección predeterminada, con validación de datos y aislamiento por usuario.
+- [x] **RF-06** Historial de pedidos: listado cronológico con detalle, estado, totales, envío, pago y filtro opcional por estado.
+- [x] **RF-07** Catálogo por categorías: listado y detalle de categorías con conteo de productos activos, filtro de productos por `id_tipo` y validación de parámetros.
+- [x] **RF-08** Búsqueda por nombre: término normalizado y seguro, búsqueda insensible a mayúsculas por nombre y descripción, límite de longitud y resultados vacíos ante términos inválidos.
+- [x] **RF-09** Filtros de productos: marca, rango de precio, color, talla y disponibilidad; listado público de marcas con conteo de productos.
+- [x] **RF-10** Ordenamiento de productos: precio ascendente/descendente, novedad, nombre y popularidad, con whitelist de criterios y compatibilidad con filtros.
+- [x] **RF-11** Detalle de producto: descripción, marca, categoría, galería, rango de precios, stock total, disponibilidad y stock por variante; solo productos activos para clientes.
+- [x] **RF-12** Lectura de reseñas: listado público de reseñas aprobadas con autor abreviado, resumen de calificación promedio y total integrado en el detalle del producto.
+- [x] **RF-13** Escritura de reseñas: creación autenticada con calificación de 1 a 5 y comentario opcional, edición y eliminación de la reseña propia, y control de una reseña por producto y usuario.
+- [x] **RF-14** Lista de deseos: consultar, agregar (idempotente) y eliminar productos, con detalle completo del producto y fecha de agregado.
+- [x] **RF-15** Agregar al carrito: implementado en el `CartContext` del frontend con persistencia en `localStorage`, límite por stock y validación de disponibilidad y existencias al confirmar el checkout.
+- [x] **RF-16** Quitar del carrito: `removeItem` elimina la variante del carrito local y el cambio se persiste; el backend rechaza carritos vacíos o variantes no disponibles.
+- [x] **RF-17** Cambiar cantidad en el carrito: `updateQuantity` limita la cantidad entre 1 y el stock disponible, elimina la línea al llegar a cero y el checkout revalida cantidades y existencias.
+- [x] **RF-18** Cupones: validación pública de código, cálculo de descuento porcentual o fijo, monto mínimo, vigencia, usos máximos y alcance por producto o categoría; aplicación del cupón al pedido con registro de uso y actualización de contadores.
+- [x] **RF-19** Dirección de envío en checkout: selección de dirección propia activa, uso automático de la predeterminada y snapshot de destinatario, teléfono, dirección, ciudad, provincia, código postal y país en la venta.
+- [x] **RF-20** Método de envío en checkout: listado público de métodos activos, selección del método en el pedido, validación de disponibilidad y suma del costo de envío al total.
+- [x] **RF-21** Método de pago en checkout: listado público de métodos activos, selección validada del método y registro en la venta.
+- [x] **RF-22** Confirmación de compra: respuesta con mensaje, número de pedido, fecha de confirmación, resumen de artículos y totales, y detalle completo del pedido con envío, pago y cupón.
+- [x] **RF-24** Rastreo de pedido: endpoint de seguimiento con número de pedido, estado actual, fechas, transportista, guía e historial de estados ordenado cronológicamente; el historial también se incluye en el detalle del pedido.
+- [x] **RF-25** Cancelación de pedido: solo pedidos `Pendiente` o `Pagada`, validación de propiedad, mensajes claros por estado, control de concurrencia y reposición de stock automática por trigger.
+- [x] **RF-26** Devoluciones y reembolsos: solicitud por pedido entregado con motivo, detalle por producto, cantidades y monto calculado; listado de solicitudes del cliente y control de solicitudes activas duplicadas.
+- [x] **RF-27** Soporte a clientes: formulario público de contacto con nombre, correo, asunto, mensaje y pedido opcional; asociación automática al usuario autenticado, listado de solicitudes propias con filtro por estado y gestión administrativa con respuesta y cambio de estado.
+- [x] **RF-28** Administración de productos: listado administrativo con búsqueda, filtros por categoría, marca, precio, color, talla, disponibilidad y estado, ordenamiento y paginación; alta, edición, cambio de imagen y baja lógica con validaciones y mensajes en español.
+- [x] **RF-29** Administración de tipos de producto: listado alfabético, alta, edición y eliminación con validación de nombre, IDs validados, mensajes en español y bloqueo de borrado cuando el tipo tiene productos asociados.
+- [x] **RF-30** Administración de inventario: listado con datos de producto, color y talla, indicadores de bajo mínimo y agotado, filtros por producto, proveedor y búsqueda, paginación y ajuste validado de stock y mínimo.
+- [x] **RF-31** Administración de pedidos: listado con búsqueda por número, cliente o destinatario, filtros por estado, usuario, método de pago y rango de fechas, paginación y detalle completo con cliente, totales, envío, pago, cupón, historial y líneas del pedido.
+- [x] **RF-32** Cambio de estado de pedido: máquina de estados con transiciones permitidas, rechazo de saltos inválidos y estados repetidos, control de concurrencia, fechas automáticas por estado y registro opcional de transportista y número de guía al enviar.
+- [x] **RF-33** Administración de clientes: listado de clientes con correo, estado, total de compras, total gastado, ticket promedio, última compra, cancelaciones y devoluciones; búsqueda por nombre o correo, filtros por estado y rango de fechas, y paginación.
+- [x] **RF-34** Cupones y promociones: CRUD administrativo de cupones con código normalizado, alcance por producto o categoría, vigencia, mínimo de compra y usos máximos; CRUD de promociones con productos asociados; baja lógica, validaciones y listados con búsqueda, filtro por estado y paginación.
+- [x] **RF-35** Reportes de ventas: resumen con ventas válidas, canceladas, devueltas, ingresos brutos/netos y ticket promedio; reporte por día y por estado; productos más vendidos con unidades, ingresos y pedidos; filtros por rango de fechas y estado.
+- [x] **RF-36** Administración de usuarios y roles: listado con rol, estado activo, búsqueda y filtros por tipo y estado, paginación; alta y edición de usuarios con rol y estado, validación de IDs y protección para no quitarte el rol, no desactivar tu cuenta y no dejar el sistema sin administradores activos.
+- [x] **RF-37** Cálculo de totales, impuestos y envío: cotización previa del pedido con subtotal, descuento, base de impuesto, IVA resuelto por país/región, costo de envío y total; cálculo aplicado al crear pedidos y desglose incluido en la confirmación.
+- [x] **RF-38** Descuento automático de inventario: triggers transaccionales para descontar al insertar líneas, reponer al cancelar o devolver, volver a descontar al reactivar y rechazar ventas sin stock suficiente; el backend delega el ajuste a la base de datos y devuelve un mensaje claro en español.
 
 ---
 

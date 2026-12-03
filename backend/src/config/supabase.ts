@@ -16,5 +16,13 @@ const clientOptions = {
 /** Client used for public operations and JWT validation. */
 export const supabaseAnon = createClient(url, anonKey, clientOptions)
 
+/**
+ * Creates an isolated public client for requests that need their own session,
+ * such as password recovery or password updates.
+ */
+export function createSupabaseAuthClient() {
+  return createClient(url, anonKey, clientOptions)
+}
+
 /** Client used for privileged operations (admin bootstrap, storage, CRUD). */
 export const supabaseAdmin = createClient(url, serviceRoleKey, clientOptions)

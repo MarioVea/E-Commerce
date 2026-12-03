@@ -16,3 +16,17 @@ export function asyncHandler(handler: AsyncRoute): RequestHandler {
     Promise.resolve(handler(req, res, next)).catch(next)
   }
 }
+
+/**
+ * Logs the original database error on the server and returns a safe API error.
+ * Never expose Supabase/Postgres messages to the client.
+ */
+export function safeApiError(
+  context: string,
+  error: unknown,
+  status: number,
+  message: string,
+): ApiError {
+  console.error(`[${context}]`, error)
+  return new ApiError(status, message)
+}

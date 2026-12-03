@@ -1,12 +1,15 @@
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 import type { Producto, ProductResponse } from '../types/domain'
 import { getIdByValue, lookups } from './lookups'
 import { getOrCreateDemoProvider } from './inventory'
+import { getReviewSummary, getReviewSummaries } from './reviews'
+import type { ProductOrder } from '../validators/products'
 
 const PRODUCT_SELECT = `
-  id_producto, id_tipo, nombre_producto, descripcion_producto, imagen_url, activo,
+  id_producto, id_tipo, id_marca, nombre_producto, descripcion_producto, imagen_url, activo,
   tipo_producto ( id_tipo, nombre_tipo ),
+  marca ( id_marca, nombre_marca ),
   producto_color (
     id_producto_color, id_producto_talla, id_color, id_producto, disponible,
     precio_compra, precio_venta, margen_ganancia,
@@ -25,47 +28,221 @@ export function calculateMarginPercentage(
   return Number((((precioVenta - precioCompra) / precioVenta) * 100).toFixed(2))
 }
 
-function shapeProduct(product: Producto): ProductResponse {
+function shapeProduct(
+  product: Producto,
+  includeCost = false,
+): ProductResponse {
   const variantes = (product.producto_color ?? []).map((variant) => ({
     id_producto_color: variant.id_producto_color,
     id_color: variant.id_color,
     id_talla: variant.producto_talla?.id_talla ?? 0,
     color: variant.color?.nombre_color ?? null,
     talla: variant.producto_talla?.talla?.clave_talla ?? null,
-    precio_compra: Number(variant.precio_compra),
+    ...(includeCost
+      ? {
+          precio_compra: Number(variant.precio_compra),
+          margen_ganancia: Number(variant.margen_ganancia),
+        }
+      : {}),
     precio_venta: Number(variant.precio_venta),
     stock: (variant.inventario ?? []).reduce((sum, row) => sum + Number(row.stock), 0),
     disponible: variant.disponible,
   }))
 
   const prices = variantes.map((variant) => variant.precio_venta).filter((price) => price > 0)
+  const stock = variantes.reduce((sum, variant) => sum + variant.stock, 0)
+  const priceMin = prices.length ? Math.min(...prices) : 0
+  const priceMax = prices.length ? Math.max(...prices) : 0
+  const galeria = product.imagen_url ? [product.imagen_url] : []
 
   return {
     id_producto: product.id_producto,
     nombre_producto: product.nombre_producto,
     descripcion_producto: product.descripcion_producto,
     imagen_url: product.imagen_url,
+    galeria,
     activo: product.activo,
     tipo: product.tipo_producto?.nombre_tipo ?? null,
     id_tipo: product.id_tipo,
-    precio: prices.length ? Math.min(...prices) : 0,
-    stock: variantes.reduce((sum, variant) => sum + variant.stock, 0),
+    marca: product.marca?.nombre_marca ?? null,
+    id_marca: product.id_marca ?? null,
+    precio: priceMin,
+    precio_min: priceMin,
+    precio_max: priceMax,
+    stock,
+    disponible: variantes.some((variant) => variant.disponible && variant.stock > 0),
+    calificacion_promedio: 0,
+    total_resenas: 0,
     variantes,
   }
 }
 
-export async function listProducts(params: {
+export interface ProductListParams {
   q?: string
   tipo?: string
   idTipo?: number
   includeInactive?: boolean
-}): Promise<ProductResponse[]> {
+  marca?: string
+  idMarca?: number
+  precioMin?: number
+  precioMax?: number
+  color?: string
+  idColor?: number
+  talla?: string
+  idTalla?: number
+  disponible?: boolean
+  activo?: boolean
+  orden?: ProductOrder
+  /** Incluye precio de compra y margen; solo para respuestas administrativas. */
+  includeCost?: boolean
+}
+
+function matchesProductFilters(
+  product: ProductResponse,
+  params: ProductListParams,
+): boolean {
+  if (params.precioMin !== undefined && product.precio < params.precioMin) {
+    return false
+  }
+
+  if (params.precioMax !== undefined && product.precio > params.precioMax) {
+    return false
+  }
+
+  if (params.idColor !== undefined) {
+    if (!product.variantes.some((variant) => variant.id_color === params.idColor)) {
+      return false
+    }
+  }
+
+  if (params.color) {
+    const color = params.color.trim().toLowerCase()
+    if (
+      !product.variantes.some(
+        (variant) => variant.color?.trim().toLowerCase() === color,
+      )
+    ) {
+      return false
+    }
+  }
+
+  if (params.idTalla !== undefined) {
+    if (!product.variantes.some((variant) => variant.id_talla === params.idTalla)) {
+      return false
+    }
+  }
+
+  if (params.talla) {
+    const talla = params.talla.trim().toLowerCase()
+    if (
+      !product.variantes.some(
+        (variant) => variant.talla?.trim().toLowerCase() === talla,
+      )
+    ) {
+      return false
+    }
+  }
+
+  if (params.disponible !== undefined) {
+    const hasStock = product.variantes.some(
+      (variant) => variant.disponible && variant.stock > 0,
+    )
+
+    if (hasStock !== params.disponible) {
+      return false
+    }
+  }
+
+  return true
+}
+
+interface PopularityInfo {
+  unidadesVendidas: number
+  calificacionPromedio: number
+}
+
+async function getPopularityMap(): Promise<Map<number, PopularityInfo>> {
+  const { data, error } = await supabaseAdmin
+    .from('vw_producto_popularidad')
+    .select('id_producto, unidades_vendidas, calificacion_promedio')
+
+  if (error) {
+    throw new ApiError(500, 'No se pudo consultar la popularidad de los productos')
+  }
+
+  const popularity = new Map<number, PopularityInfo>()
+
+  for (const row of data ?? []) {
+    popularity.set(Number(row.id_producto), {
+      unidadesVendidas: Number(row.unidades_vendidas ?? 0),
+      calificacionPromedio: Number(row.calificacion_promedio ?? 0),
+    })
+  }
+
+  return popularity
+}
+
+function sortProducts(
+  products: ProductResponse[],
+  orden: ProductOrder,
+  popularity?: Map<number, PopularityInfo>,
+): ProductResponse[] {
+  const sorted = [...products]
+
+  sorted.sort((a, b) => {
+    switch (orden) {
+      case 'precio_asc': {
+        const priceA = a.precio > 0 ? a.precio : Number.POSITIVE_INFINITY
+        const priceB = b.precio > 0 ? b.precio : Number.POSITIVE_INFINITY
+        return priceA - priceB || a.id_producto - b.id_producto
+      }
+      case 'precio_desc': {
+        const priceA = a.precio > 0 ? a.precio : Number.NEGATIVE_INFINITY
+        const priceB = b.precio > 0 ? b.precio : Number.NEGATIVE_INFINITY
+        return priceB - priceA || a.id_producto - b.id_producto
+      }
+      case 'novedad':
+        return b.id_producto - a.id_producto
+      case 'nombre_asc':
+        return (
+          a.nombre_producto.localeCompare(b.nombre_producto, 'es', {
+            sensitivity: 'base',
+          }) || a.id_producto - b.id_producto
+        )
+      case 'nombre_desc':
+        return (
+          b.nombre_producto.localeCompare(a.nombre_producto, 'es', {
+            sensitivity: 'base',
+          }) || a.id_producto - b.id_producto
+        )
+      case 'popularidad': {
+        const infoA = popularity?.get(a.id_producto)
+        const infoB = popularity?.get(b.id_producto)
+        return (
+          (infoB?.unidadesVendidas ?? 0) - (infoA?.unidadesVendidas ?? 0) ||
+          (infoB?.calificacionPromedio ?? 0) - (infoA?.calificacionPromedio ?? 0) ||
+          b.id_producto - a.id_producto
+        )
+      }
+      default:
+        return a.id_producto - b.id_producto
+    }
+  })
+
+  return sorted
+}
+
+export async function listProducts(
+  params: ProductListParams,
+): Promise<ProductResponse[]> {
   let query = supabaseAdmin
     .from('producto')
     .select(PRODUCT_SELECT)
     .order('id_producto', { ascending: true })
 
-  if (!params.includeInactive) {
+  if (params.activo !== undefined) {
+    query = query.eq('activo', params.activo)
+  } else if (!params.includeInactive) {
     query = query.eq('activo', true)
   }
 
@@ -81,30 +258,153 @@ export async function listProducts(params: {
     query = query.eq('id_tipo', tipoId)
   }
 
-  if (params.q) {
-    const q = params.q.replace(/[%,()]/g, ' ').trim()
-    if (q) {
-      query = query.or(`nombre_producto.ilike.%${q}%,descripcion_producto.ilike.%${q}%`)
+  if (params.idMarca) {
+    query = query.eq('id_marca', params.idMarca)
+  } else if (params.marca) {
+    const { data: brand, error: brandError } = await supabaseAdmin
+      .from('marca')
+      .select('id_marca')
+      .eq('nombre_marca', params.marca)
+      .eq('activo', true)
+      .maybeSingle()
+
+    if (brandError) {
+      throw new ApiError(500, 'No se pudo consultar la marca')
     }
+
+    if (!brand) return []
+
+    query = query.eq('id_marca', brand.id_marca)
+  }
+
+  const searchTerm = normalizeSearchTerm(params.q)
+
+  if (params.q?.trim()) {
+    if (!searchTerm) return []
+
+    query = query.or(
+      `nombre_producto.ilike.%${searchTerm}%,descripcion_producto.ilike.%${searchTerm}%`,
+    )
   }
 
   const { data, error } = await query
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'products.list',
+      error,
+      500,
+      'No se pudieron consultar los productos',
+    )
+  }
 
-  return ((data ?? []) as unknown as Producto[]).map(shapeProduct)
+  const filtered = ((data ?? []) as unknown as Producto[])
+    .map((product) => shapeProduct(product, params.includeCost ?? false))
+    .filter((product) => matchesProductFilters(product, params))
+
+  const summaries = await getReviewSummaries(
+    filtered.map((product) => product.id_producto),
+  )
+  const withReviews = filtered.map((product) => ({
+    ...product,
+    ...summaries.get(product.id_producto),
+  }))
+
+  if (!params.orden) {
+    return withReviews
+  }
+
+  const popularity =
+    params.orden === 'popularidad' ? await getPopularityMap() : undefined
+
+  return sortProducts(withReviews, params.orden, popularity)
 }
 
-export async function getProduct(id: number): Promise<ProductResponse> {
-  const { data, error } = await supabaseAdmin
+/**
+ * Cleans a user search term before it is used inside a PostgREST `or` filter.
+ * Removes wildcard and filter separators so the term cannot alter the query.
+ */
+export function normalizeSearchTerm(value?: string): string | undefined {
+  if (!value) return undefined
+
+  const term = value
+    .normalize('NFC')
+    .replace(/[%_,()"'\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100)
+
+  return term || undefined
+}
+
+export async function getProduct(
+  id: number,
+  includeInactive = false,
+  includeCost = false,
+): Promise<ProductResponse> {
+  let query = supabaseAdmin
     .from('producto')
     .select(PRODUCT_SELECT)
     .eq('id_producto', id)
-    .maybeSingle()
 
-  if (error) throw new ApiError(500, error.message)
-  if (!data) throw new ApiError(404, 'Product not found')
+  if (!includeInactive) {
+    query = query.eq('activo', true)
+  }
 
-  return shapeProduct(data as unknown as Producto)
+  const { data, error } = await query.maybeSingle()
+
+  if (error) {
+    throw safeApiError(
+      'products.get',
+      error,
+      500,
+      'No se pudo consultar el producto',
+    )
+  }
+  if (!data) throw new ApiError(404, 'Producto no encontrado')
+
+  const product = shapeProduct(data as unknown as Producto, includeCost)
+  const resumen = await getReviewSummary(id)
+
+  return { ...product, ...resumen }
+}
+
+export async function getProductsByIds(
+  ids: number[],
+  includeInactive = false,
+  includeCost = false,
+): Promise<ProductResponse[]> {
+  if (ids.length === 0) return []
+
+  let query = supabaseAdmin
+    .from('producto')
+    .select(PRODUCT_SELECT)
+    .in('id_producto', ids)
+
+  if (!includeInactive) {
+    query = query.eq('activo', true)
+  }
+
+  const { data, error } = await query
+  if (error) {
+    throw safeApiError(
+      'products.getByIds',
+      error,
+      500,
+      'No se pudieron consultar los productos',
+    )
+  }
+
+  const products = ((data ?? []) as unknown as Producto[]).map((product) =>
+    shapeProduct(product, includeCost),
+  )
+  const summaries = await getReviewSummaries(
+    products.map((product) => product.id_producto),
+  )
+
+  return products.map((product) => ({
+    ...product,
+    ...summaries.get(product.id_producto),
+  }))
 }
 
 export interface CreateProductInput {
@@ -138,7 +438,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
     .select('id_producto')
     .single()
 
-  if (error) throw new ApiError(400, error.message)
+  if (error) {
+    throw safeApiError(
+      'products.create',
+      error,
+      400,
+      'No se pudo crear el producto. Revisa los datos',
+    )
+  }
 
   const variants =
     input.variantes && input.variantes.length > 0
@@ -174,7 +481,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
         .select('id_producto_talla')
         .single()
 
-      if (tallaError) throw new ApiError(400, tallaError.message)
+      if (tallaError) {
+        throw safeApiError(
+          'products.create.talla',
+          tallaError,
+          400,
+          'No se pudo guardar la talla del producto',
+        )
+      }
       productoTallaId = createdTalla.id_producto_talla
     }
 
@@ -195,7 +509,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
       .select('id_producto_color')
       .single()
 
-    if (colorError) throw new ApiError(400, colorError.message)
+    if (colorError) {
+      throw safeApiError(
+        'products.create.color',
+        colorError,
+        400,
+        'No se pudo guardar el color del producto',
+      )
+    }
     productoColorId = createdColor.id_producto_color
 
     if (variant.stock > 0) {
@@ -206,11 +527,18 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
         minimo: 0,
       })
 
-      if (inventoryError) throw new ApiError(400, inventoryError.message)
+      if (inventoryError) {
+        throw safeApiError(
+          'products.create.inventory',
+          inventoryError,
+          400,
+          'No se pudo guardar el inventario del producto',
+        )
+      }
     }
   }
 
-  return getProduct(Number(product.id_producto))
+  return getProduct(Number(product.id_producto), true, true)
 }
 
 export interface UpdateVariantInput {
@@ -251,15 +579,22 @@ export async function updateProduct(
       .select('id_producto')
       .maybeSingle()
 
-    if (error) throw new ApiError(400, error.message)
-    if (!data) throw new ApiError(404, 'Product not found')
+    if (error) {
+      throw safeApiError(
+        'products.update',
+        error,
+        400,
+        'No se pudo actualizar el producto. Revisa los datos',
+      )
+    }
+    if (!data) throw new ApiError(404, 'Producto no encontrado')
   }
 
   if (input.variante) {
     await updateProductVariant(id, input.variante)
   }
 
-  return getProduct(id)
+  return getProduct(id, true, true)
 }
 
 async function updateProductVariant(
@@ -273,7 +608,14 @@ async function updateProductVariant(
     .eq('id_producto', productId)
     .maybeSingle()
 
-  if (currentError) throw new ApiError(500, currentError.message)
+  if (currentError) {
+    throw safeApiError(
+      'products.variant.current',
+      currentError,
+      500,
+      'No se pudo consultar la variante',
+    )
+  }
   if (!current) throw new ApiError(404, 'La variante no pertenece al producto')
 
   const { data: existingTalla, error: tallaQueryError } = await supabaseAdmin
@@ -283,7 +625,14 @@ async function updateProductVariant(
     .eq('id_talla', input.id_talla)
     .maybeSingle()
 
-  if (tallaQueryError) throw new ApiError(500, tallaQueryError.message)
+  if (tallaQueryError) {
+    throw safeApiError(
+      'products.variant.tallaQuery',
+      tallaQueryError,
+      500,
+      'No se pudo consultar la talla de la variante',
+    )
+  }
 
   let productoTallaId: number
 
@@ -296,7 +645,14 @@ async function updateProductVariant(
       .select('id_producto_talla')
       .single()
 
-    if (tallaError) throw new ApiError(400, tallaError.message)
+    if (tallaError) {
+      throw safeApiError(
+        'products.variant.talla',
+        tallaError,
+        400,
+        'No se pudo guardar la talla de la variante',
+      )
+    }
     productoTallaId = Number(createdTalla.id_producto_talla)
   }
 
@@ -318,7 +674,12 @@ async function updateProductVariant(
     if (colorError.code === '23505') {
       throw new ApiError(409, 'Ya existe una variante con ese color y talla')
     }
-    throw new ApiError(400, colorError.message)
+    throw safeApiError(
+      'products.variant.color',
+      colorError,
+      400,
+      'No se pudo actualizar la variante',
+    )
   }
 
   const { data: inventory, error: inventoryError } = await supabaseAdmin
@@ -329,7 +690,14 @@ async function updateProductVariant(
     .limit(1)
     .maybeSingle()
 
-  if (inventoryError) throw new ApiError(500, inventoryError.message)
+  if (inventoryError) {
+    throw safeApiError(
+      'products.variant.inventory',
+      inventoryError,
+      500,
+      'No se pudo consultar el inventario de la variante',
+    )
+  }
 
   if (inventory) {
     const { error: stockError } = await supabaseAdmin
@@ -337,7 +705,14 @@ async function updateProductVariant(
       .update({ stock: input.stock })
       .eq('id_inventario', inventory.id_inventario)
 
-    if (stockError) throw new ApiError(400, stockError.message)
+    if (stockError) {
+      throw safeApiError(
+        'products.variant.stockUpdate',
+        stockError,
+        400,
+        'No se pudo actualizar el stock de la variante',
+      )
+    }
     return
   }
 
@@ -349,7 +724,14 @@ async function updateProductVariant(
     minimo: 0,
   })
 
-  if (stockError) throw new ApiError(400, stockError.message)
+  if (stockError) {
+    throw safeApiError(
+      'products.variant.stockInsert',
+      stockError,
+      400,
+      'No se pudo guardar el stock de la variante',
+    )
+  }
 }
 
 export async function deactivateProduct(id: number): Promise<ProductResponse> {

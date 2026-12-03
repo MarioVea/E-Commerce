@@ -11,14 +11,14 @@ export async function requireAuth(
   try {
     const header = req.headers.authorization
     if (!header?.startsWith('Bearer ')) {
-      throw new ApiError(401, 'Missing bearer token')
+      throw new ApiError(401, 'Falta el token de autenticación')
     }
 
     const token = header.slice('Bearer '.length)
     const { data, error } = await supabaseAnon.auth.getUser(token)
 
     if (error || !data.user) {
-      throw new ApiError(401, 'Invalid or expired token')
+      throw new ApiError(401, 'El token no es válido o ha expirado')
     }
 
     req.user = data.user
@@ -27,6 +27,33 @@ export async function requireAuth(
   } catch (err) {
     next(err)
   }
+}
+
+export async function optionalAuth(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const header = req.headers.authorization
+
+  if (!header?.startsWith('Bearer ')) {
+    next()
+    return
+  }
+
+  try {
+    const token = header.slice('Bearer '.length)
+    const { data, error } = await supabaseAnon.auth.getUser(token)
+
+    if (!error && data.user) {
+      req.user = data.user
+      req.role = resolveRole(data.user.app_metadata?.role)
+    }
+  } catch {
+    // La autenticación es opcional: una sesión inválida se trata como anónima.
+  }
+
+  next()
 }
 
 export function resolveRole(rawRole: unknown): AppRole {
