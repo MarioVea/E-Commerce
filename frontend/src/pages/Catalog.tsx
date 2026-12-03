@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import { api } from '../services/api'
 import { ProductCard } from '../components/products'
@@ -23,13 +23,18 @@ interface Category {
 
 export default function Catalog() {
   const { tipo } = useParams<{ tipo?: string }>()
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = (searchParams.get('q') ?? '').trim()
+  const [search, setSearch] = useState(query)
   const [selectedType, setSelectedType] = useState(tipo ?? '')
 
   useEffect(() => {
     setSelectedType(tipo ?? '')
   }, [tipo])
+
+  useEffect(() => {
+    setSearch(query)
+  }, [query])
 
   const productsQuery = useQuery({
     queryKey: ['products', query],
@@ -73,10 +78,27 @@ export default function Catalog() {
 
   const hasFilters = Boolean(query || selectedType)
 
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault()
+    const trimmed = search.trim()
+    const next = new URLSearchParams(searchParams)
+
+    if (trimmed) {
+      next.set('q', trimmed)
+    } else {
+      next.delete('q')
+    }
+
+    setSearchParams(next, { replace: true })
+  }
+
   function handleClearFilters(): void {
     setSearch('')
-    setQuery('')
     setSelectedType('')
+
+    const next = new URLSearchParams(searchParams)
+    next.delete('q')
+    setSearchParams(next, { replace: true })
   }
 
   return (
@@ -119,10 +141,7 @@ export default function Catalog() {
       <form
         role="search"
         aria-label="Buscar y filtrar productos"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setQuery(search.trim())
-        }}
+        onSubmit={handleSearchSubmit}
         className="mt-6 grid gap-3 rounded-card border border-line bg-cream p-3 shadow-soft sm:grid-cols-[minmax(0,1fr)_14rem_auto_auto]"
       >
         <Input
