@@ -309,6 +309,7 @@ export interface Venta {
   metodo_envio?: { id_metodo_envio: number; nombre: string } | null
   metodo_pago?: { id_metodo_pago: number; nombre: string } | null
   cupon?: { id_cupon: number; codigo: string } | null
+  promocion?: { id_promocion: number; nombre: string } | null
   estado_historial?: VentaEstadoHistorial[]
   usuario?: {
     id_usuario: number

@@ -15,6 +15,7 @@ import { applyCoupon, findCouponByCode } from './coupons'
 import { getPaymentMethod } from './payments'
 import { getShippingMethod } from './shipping'
 import { calculateTax, resolveTaxRate } from './taxes'
+import { findBestPromotion } from './promotions'
 
 const ORDER_SELECT = `
   id_venta, id_estado_venta, id_usuario, total_venta,
@@ -28,6 +29,7 @@ const ORDER_SELECT = `
   metodo_envio ( id_metodo_envio, nombre ),
   metodo_pago ( id_metodo_pago, nombre ),
   cupon ( id_cupon, codigo ),
+  promocion ( id_promocion, nombre ),
   estado_historial:venta_estado_historial (
     id_historial, id_venta, id_estado_venta, fecha_cambio, nota,
     estado_venta ( id_estado, nombre_estado )
@@ -446,6 +448,11 @@ export interface OrderQuote {
     tipo_descuento: string
     valor: number
   } | null
+  promocion: {
+    id_promocion: number
+    nombre: string
+    descuento: number
+  } | null
   metodo_envio: {
     id_metodo_envio: number
     nombre: string
@@ -478,14 +485,21 @@ export async function quoteOrder(
     ? await findCouponByCode(options.codigoCupon)
     : null
   const application = coupon ? applyCoupon(coupon, priced.items) : null
+  const promotion = await findBestPromotion(priced.items)
   const shippingMethod = options.idMetodoEnvio
     ? await getShippingMethod(options.idMetodoEnvio)
     : null
   const shippingCost = shippingMethod?.costo ?? 0
 
+  const descuento = roundMoney(
+    Math.min(
+      priced.subtotal,
+      (promotion?.descuento ?? 0) + (application?.descuento ?? 0),
+    ),
+  )
   const taxRate = await resolveTaxRate(address?.pais, address?.provincia)
   const subtotalConDescuento = roundMoney(
-    Math.max(0, priced.subtotal - (application?.descuento ?? 0)),
+    Math.max(0, priced.subtotal - descuento),
   )
   const impuestos = calculateTax(subtotalConDescuento, taxRate?.tasa ?? 0)
   const total = roundMoney(subtotalConDescuento + impuestos + shippingCost)
@@ -500,7 +514,7 @@ export async function quoteOrder(
       subtotal: item.subtotal,
     })),
     subtotal: priced.subtotal,
-    descuento: application?.descuento ?? 0,
+    descuento,
     base_impuesto: subtotalConDescuento,
     impuesto: taxRate
       ? {
@@ -518,6 +532,13 @@ export async function quoteOrder(
           descripcion: application.cupon.descripcion,
           tipo_descuento: application.cupon.tipo_descuento,
           valor: application.cupon.valor,
+        }
+      : null,
+    promocion: promotion
+      ? {
+          id_promocion: promotion.id_promocion,
+          nombre: promotion.nombre,
+          descuento: promotion.descuento,
         }
       : null,
     metodo_envio: shippingMethod
@@ -559,6 +580,7 @@ export async function createOrder(
     ? await findCouponByCode(options.codigoCupon)
     : null
   const application = coupon ? applyCoupon(coupon, priced.items) : null
+  const promotion = await findBestPromotion(priced.items)
   const shippingMethod = options.idMetodoEnvio
     ? await getShippingMethod(options.idMetodoEnvio)
     : null
@@ -566,9 +588,15 @@ export async function createOrder(
   const paymentMethod = options.idMetodoPago
     ? await getPaymentMethod(options.idMetodoPago)
     : null
+  const descuento = roundMoney(
+    Math.min(
+      priced.subtotal,
+      (promotion?.descuento ?? 0) + (application?.descuento ?? 0),
+    ),
+  )
   const taxRate = await resolveTaxRate(address?.pais, address?.provincia)
   const subtotalConDescuento = roundMoney(
-    Math.max(0, priced.subtotal - (application?.descuento ?? 0)),
+    Math.max(0, priced.subtotal - descuento),
   )
   const impuestos = calculateTax(subtotalConDescuento, taxRate?.tasa ?? 0)
   const total = roundMoney(subtotalConDescuento + impuestos + shippingCost)
@@ -580,10 +608,11 @@ export async function createOrder(
       id_usuario: profile.id_usuario,
       subtotal: priced.subtotal,
       impuestos,
-      descuento: application?.descuento ?? 0,
+      descuento,
       costo_envio: shippingCost,
       total_venta: total,
       id_cupon: coupon?.id_cupon ?? null,
+      id_promocion: promotion?.id_promocion ?? null,
       id_metodo_envio: shippingMethod?.id_metodo_envio ?? null,
       id_metodo_pago: paymentMethod?.id_metodo_pago ?? null,
       ...shipping,
