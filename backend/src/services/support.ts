@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 import { getOrCreateProfile } from './users'
 import type { SolicitudSoporte } from '../types/domain'
 import type {
@@ -14,19 +14,28 @@ const SUPPORT_SELECT = `
   fecha_respuesta, atendido_por
 `
 
-async function assertOrderExists(orderId: number): Promise<void> {
+async function assertOrderOwnership(
+  orderId: number,
+  idUsuario: number,
+): Promise<void> {
   const { data, error } = await supabaseAdmin
     .from('venta')
     .select('id_venta')
     .eq('id_venta', orderId)
+    .eq('id_usuario', idUsuario)
     .maybeSingle()
 
   if (error) {
-    throw new ApiError(500, 'No se pudo consultar el pedido')
+    throw safeApiError(
+      'support.assertOrder',
+      error,
+      500,
+      'No se pudo consultar el pedido',
+    )
   }
 
   if (!data) {
-    throw new ApiError(400, 'El pedido indicado no existe')
+    throw new ApiError(403, 'El pedido indicado no pertenece a tu cuenta')
   }
 }
 
@@ -34,15 +43,22 @@ export async function createSupportRequest(
   input: CreateSupportInput,
   user?: User,
 ): Promise<SolicitudSoporte> {
-  if (input.id_venta) {
-    await assertOrderExists(input.id_venta)
-  }
-
   let idUsuario: number | null = null
 
   if (user) {
     const profile = await getOrCreateProfile(user)
     idUsuario = profile.id_usuario
+  }
+
+  if (input.id_venta) {
+    if (idUsuario === null) {
+      throw new ApiError(
+        401,
+        'Inicia sesión para asociar un pedido a tu solicitud de soporte',
+      )
+    }
+
+    await assertOrderOwnership(input.id_venta, idUsuario)
   }
 
   const { data, error } = await supabaseAdmin
