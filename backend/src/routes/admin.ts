@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Request, Response, Router } from 'express'
 import { env } from '../config/env'
 import { supabaseAdmin } from '../config/supabase'
 import { upload } from '../middleware/upload'
@@ -158,6 +158,33 @@ function parseOrderId(raw: string): number {
   return id
 }
 
+/**
+ * Admin clients that do not ask for pagination keep receiving the full list.
+ * Pagination is applied only when `page` or `limit` is present in the query.
+ */
+function sendList<T>(
+  req: Request,
+  res: Response,
+  items: T[],
+  page: number,
+  limit: number,
+): void {
+  const total = items.length
+  const paginated = req.query.page !== undefined || req.query.limit !== undefined
+
+  res.setHeader('X-Total-Count', String(total))
+  res.setHeader('X-Page', String(paginated ? page : 1))
+  res.setHeader('X-Limit', String(paginated ? limit : total))
+
+  if (!paginated) {
+    res.json(items)
+    return
+  }
+
+  const start = (page - 1) * limit
+  res.json(items.slice(start, start + limit))
+}
+
 /** Public routes: only the first-admin bootstrap. */
 export const adminPublicRouter = Router()
 
@@ -291,14 +318,7 @@ adminRouter.get(
       includeCost: true,
     })
 
-    const total = products.length
-    const start = (page - 1) * limit
-    const paged = products.slice(start, start + limit)
-
-    res.setHeader('X-Total-Count', String(total))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(paged)
+    sendList(req, res, products, page, limit)
   }),
 )
 
@@ -378,13 +398,7 @@ adminRouter.get(
     )
     const items = await listInventory(filters)
 
-    const total = items.length
-    const start = (page - 1) * limit
-
-    res.setHeader('X-Total-Count', String(total))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(items.slice(start, start + limit))
+    sendList(req, res, items, page, limit)
   }),
 )
 
@@ -427,13 +441,7 @@ adminRouter.get(
       hasta,
     })
 
-    const total = orders.length
-    const start = (page - 1) * limit
-
-    res.setHeader('X-Total-Count', String(total))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(orders.slice(start, start + limit))
+    sendList(req, res, orders, page, limit)
   }),
 )
 
@@ -510,12 +518,7 @@ adminRouter.get(
       req.query,
     )
     const coupons = await listCoupons(filters)
-    const start = (page - 1) * limit
-
-    res.setHeader('X-Total-Count', String(coupons.length))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(coupons.slice(start, start + limit))
+    sendList(req, res, coupons, page, limit)
   }),
 )
 
@@ -556,12 +559,7 @@ adminRouter.get(
       req.query,
     )
     const promotions = await listPromotions(filters)
-    const start = (page - 1) * limit
-
-    res.setHeader('X-Total-Count', String(promotions.length))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(promotions.slice(start, start + limit))
+    sendList(req, res, promotions, page, limit)
   }),
 )
 
@@ -620,13 +618,7 @@ adminRouter.get(
       hasta,
     })
 
-    const total = customers.length
-    const start = (page - 1) * limit
-
-    res.setHeader('X-Total-Count', String(total))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(customers.slice(start, start + limit))
+    sendList(req, res, customers, page, limit)
   }),
 )
 
@@ -642,12 +634,7 @@ adminRouter.get(
       idEstadoUsuario: id_estado_usuario,
     })
 
-    const start = (page - 1) * limit
-
-    res.setHeader('X-Total-Count', String(users.length))
-    res.setHeader('X-Page', String(page))
-    res.setHeader('X-Limit', String(limit))
-    res.json(users.slice(start, start + limit))
+    sendList(req, res, users, page, limit)
   }),
 )
 
