@@ -44,14 +44,7 @@ export default function App() {
         <Route path="catalog/:tipo" element={<Catalog />} />
         <Route path="product/:id" element={<ProductDetail />} />
 
-        <Route
-          path="cart"
-          element={
-            <ProtectedRoute>
-              <Cart />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="cart" element={<Cart />} />
 
         <Route path="support" element={<Support />} />
 
