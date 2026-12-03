@@ -18,6 +18,7 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  Select,
   SkeletonCard,
 } from '../components/ui'
 import type { Brand, Category, Product } from '../types'
@@ -42,6 +43,7 @@ export default function Catalog() {
   const navigate = useNavigate()
 
   const query = (searchParams.get('q') ?? '').trim()
+  const order = searchParams.get('orden') ?? ''
   const filters: CatalogFiltersValue = {
     tipo: tipo ?? '',
     marca: searchParams.get('marca') ?? '',
@@ -58,7 +60,7 @@ export default function Catalog() {
   }, [query])
 
   const productsQuery = useQuery({
-    queryKey: ['products', query, filters.tipo, filters.marca, filters.precioMin, filters.precioMax, filters.disponible],
+    queryKey: ['products', query, filters.tipo, filters.marca, filters.precioMin, filters.precioMax, filters.disponible, order],
     queryFn: async () => {
       const res = await api.get<Product[]>('/products', {
         params: {
@@ -68,6 +70,7 @@ export default function Catalog() {
           precio_min: filters.precioMin || undefined,
           precio_max: filters.precioMax || undefined,
           disponible: filters.disponible ? 'true' : undefined,
+          orden: order || undefined,
         },
       })
       return res.data
@@ -113,6 +116,12 @@ export default function Catalog() {
     setSearchParams(next, { replace: true })
   }
 
+  function handleOrderChange(value: string): void {
+    const next = new URLSearchParams(searchParams)
+    setOptionalParam(next, 'orden', value)
+    setSearchParams(next, { replace: true })
+  }
+
   function handleApplyFilters(nextFilters: CatalogFiltersValue): void {
     const next = new URLSearchParams(searchParams)
     next.delete('tipo')
@@ -141,6 +150,7 @@ export default function Catalog() {
   function handleClearFilters(): void {
     const next = new URLSearchParams()
     if (query) next.set('q', query)
+    if (order) next.set('orden', order)
     navigate(
       {
         pathname: '/catalog',
@@ -194,6 +204,29 @@ export default function Catalog() {
                   products.length === 1 ? 'resultado' : 'resultados'
                 }`}
           </p>
+
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="catalog-order"
+              className="hidden text-xs font-medium text-ink-muted sm:block"
+            >
+              Ordenar por
+            </label>
+            <Select
+              id="catalog-order"
+              uiSize="sm"
+              value={order}
+              onChange={(event) => handleOrderChange(event.target.value)}
+              aria-label="Ordenar productos"
+              className="w-48"
+            >
+              <option value="">Recomendados</option>
+              <option value="popularidad">Más populares</option>
+              <option value="novedad">Más recientes</option>
+              <option value="precio_asc">Precio: menor a mayor</option>
+              <option value="precio_desc">Precio: mayor a menor</option>
+            </Select>
+          </div>
 
           <Button
             variant="secondary"
