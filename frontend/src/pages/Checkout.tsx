@@ -13,7 +13,7 @@ import {
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import type { Address } from '../types'
+import type { Address, ShippingMethod } from '../types'
 import { cn } from '../utils/cn'
 import {
   Badge,
@@ -29,7 +29,12 @@ import {
   type StepItem,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
-import { AddressStep, formatAddressSummary } from '../components/checkout'
+import {
+  AddressStep,
+  ShippingStep,
+  formatAddressSummary,
+  formatEstimatedDays,
+} from '../components/checkout'
 
 const CHECKOUT_STEPS: StepItem[] = [
   {
@@ -76,6 +81,8 @@ export default function Checkout() {
 
   const [currentStep, setCurrentStep] = useState(0)
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null)
+  const [selectedShipping, setSelectedShipping] =
+    useState<ShippingMethod | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -85,6 +92,10 @@ export default function Checkout() {
   function handleNextStep(): void {
     if (currentStep === 0 && !selectedAddress) {
       setError('Selecciona o guarda una dirección de envío para continuar.')
+      return
+    }
+    if (currentStep === 1 && !selectedShipping) {
+      setError('Selecciona un método de envío para continuar.')
       return
     }
 
@@ -118,6 +129,12 @@ export default function Checkout() {
       return
     }
 
+    if (!selectedShipping) {
+      setCurrentStep(1)
+      setError('Selecciona un método de envío antes de confirmar tu compra.')
+      return
+    }
+
     setError('')
     setLoading(true)
 
@@ -128,6 +145,7 @@ export default function Checkout() {
           cantidad: item.cantidad,
         })),
         id_direccion_envio: selectedAddress.id_direccion,
+        id_metodo_envio: selectedShipping.id_metodo_envio,
       })
       clear()
       toast.success(
@@ -228,15 +246,11 @@ export default function Checkout() {
               )}
 
               {currentStep === 1 && (
-                <div className="space-y-3 rounded-control border border-line bg-sand/30 p-4">
-                  <p className="text-sm font-semibold text-ink">
-                    Método de envío
-                  </p>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    Aquí seleccionarás el tipo de entrega y los tiempos
-                    estimados disponibles para tu pedido.
-                  </p>
-                </div>
+                <ShippingStep
+                  selectedMethodId={selectedShipping?.id_metodo_envio ?? null}
+                  onSelectMethod={setSelectedShipping}
+                  onStepErrorClear={() => setError('')}
+                />
               )}
 
               {currentStep === 2 && (
@@ -272,6 +286,36 @@ export default function Checkout() {
                       </p>
                       <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
                         {formatAddressSummary(selectedAddress)}
+                      </p>
+                    </div>
+                  )}
+
+                  {selectedShipping && (
+                    <div className="rounded-control border border-line bg-sand/30 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                          Método de envío
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(1)}
+                          className="text-xs font-medium text-primary-dark underline underline-offset-4 hover:text-primary dark:text-primary"
+                        >
+                          Cambiar
+                        </button>
+                      </div>
+                      <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-semibold text-ink">
+                          {selectedShipping.nombre}
+                        </p>
+                        <span className="text-sm font-semibold text-ink tabular-nums">
+                          {selectedShipping.costo <= 0
+                            ? 'Gratis'
+                            : formatCurrency(selectedShipping.costo)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {formatEstimatedDays(selectedShipping.dias_estimados)}
                       </p>
                     </div>
                   )}
@@ -394,11 +438,34 @@ export default function Checkout() {
                 ))}
               </ul>
 
-              <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
-                <span className="text-sm font-medium text-ink-muted">
-                  Subtotal ({count} {count === 1 ? 'artículo' : 'artículos'})
-                </span>
-                <Price amount={total} size="lg" />
+              <div className="space-y-2 border-t border-line pt-4">
+                <div className="flex items-center justify-between gap-4 text-sm">
+                  <span className="text-ink-muted">
+                    Subtotal ({count} {count === 1 ? 'artículo' : 'artículos'})
+                  </span>
+                  <span className="font-medium text-ink tabular-nums">
+                    {formatCurrency(total)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 text-sm">
+                  <span className="text-ink-muted">Envío</span>
+                  <span className="font-medium text-ink tabular-nums">
+                    {selectedShipping
+                      ? selectedShipping.costo <= 0
+                        ? 'Gratis'
+                        : formatCurrency(selectedShipping.costo)
+                      : 'Por definir'}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
+                  <span className="font-display text-base font-semibold text-ink">
+                    Total estimado
+                  </span>
+                  <Price
+                    amount={total + (selectedShipping?.costo ?? 0)}
+                    size="lg"
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>

@@ -325,3 +325,12 @@ export interface SupportRequest {
   fecha_respuesta: string | null
   atendido_por: number | null
 }
+
+export interface ShippingMethod {
+  id_metodo_envio: number
+  nombre: string
+  descripcion: string | null
+  costo: number
+  dias_estimados: number | null
+  activo: boolean
+}
