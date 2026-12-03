@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 import type { Usuario } from '../types/domain'
 import type { UpdateProfileInput } from '../validators/account'
 import type {
@@ -82,7 +82,12 @@ export async function createProfile(
     .single()
 
   if (error) {
-    throw new ApiError(400, error.message)
+    throw safeApiError(
+      'users.createProfile',
+      error,
+      400,
+      'No se pudo crear el perfil del usuario',
+    )
   }
 
   return data as Usuario
@@ -130,7 +135,12 @@ export async function getProfileByAuthId(authId: string): Promise<Usuario | null
     .maybeSingle()
 
   if (error) {
-    throw new ApiError(500, error.message)
+    throw safeApiError(
+      'users.getProfileByAuthId',
+      error,
+      500,
+      'No se pudo consultar el perfil del usuario',
+    )
   }
 
   return (data as Usuario | null) ?? null
@@ -183,7 +193,14 @@ async function getTipoUsuario(idTipoUsuario: number): Promise<{
     .eq('id_tipo_usuario', idTipoUsuario)
     .maybeSingle()
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'users.getTipoUsuario',
+      error,
+      500,
+      'No se pudo consultar el tipo de usuario',
+    )
+  }
   if (!data) throw new ApiError(400, 'El tipo de usuario seleccionado no existe')
 
   const nombre = data.nombre_tipo_usuario as string
@@ -200,7 +217,14 @@ async function getEstadoUsuario(idEstadoUsuario: number): Promise<{
     .eq('id_estado_usuario', idEstadoUsuario)
     .maybeSingle()
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'users.getEstadoUsuario',
+      error,
+      500,
+      'No se pudo consultar el estado del usuario',
+    )
+  }
   if (!data) throw new ApiError(400, 'El estado de usuario seleccionado no existe')
 
   const nombre = data.nombre_estado_usuario as string
@@ -229,7 +253,14 @@ async function authEmailsByAuthId(): Promise<Map<string, string>> {
       perPage: 1000,
     })
 
-    if (error) throw new ApiError(500, error.message)
+    if (error) {
+      throw safeApiError(
+        'users.authEmails',
+        error,
+        500,
+        'No se pudieron consultar los usuarios',
+      )
+    }
 
     for (const user of data.users) {
       if (user.email) emails.set(user.id, user.email)
@@ -247,7 +278,14 @@ export async function listUsersWithEmail(): Promise<AdminUserResponse[]> {
     .select(USER_SELECT)
     .order('id_usuario')
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'users.listWithEmail',
+      error,
+      500,
+      'No se pudieron consultar los usuarios',
+    )
+  }
 
   const emails = await authEmailsByAuthId()
 
@@ -518,7 +556,14 @@ export async function createAdminUser(
     ban_duration: createBanDuration(estado.activo),
   })
 
-  if (error) throw new ApiError(400, error.message)
+  if (error) {
+    throw safeApiError(
+      'users.createAdmin.auth',
+      error,
+      400,
+      'No se pudo crear el usuario administrador. Revisa los datos',
+    )
+  }
 
   const { data: profile, error: profileError } = await supabaseAdmin
     .from('usuario')
@@ -538,7 +583,12 @@ export async function createAdminUser(
   if (profileError) {
     // Avoid orphan auth users if the profile could not be created.
     await supabaseAdmin.auth.admin.deleteUser(data.user.id)
-    throw new ApiError(400, profileError.message)
+    throw safeApiError(
+      'users.createAdmin.profile',
+      profileError,
+      400,
+      'No se pudo crear el perfil del administrador',
+    )
   }
 
   return { ...(profile as Usuario), email: data.user.email ?? null }
@@ -555,7 +605,14 @@ export async function updateAdminUser(
     .eq('id_usuario', idUsuario)
     .maybeSingle()
 
-  if (fetchError) throw new ApiError(500, fetchError.message)
+  if (fetchError) {
+    throw safeApiError(
+      'users.updateAdmin.fetch',
+      fetchError,
+      500,
+      'No se pudo consultar el usuario',
+    )
+  }
   if (!existing) throw new ApiError(404, 'Usuario no encontrado')
 
   const tipo = await getTipoUsuario(input.idTipoUsuario)
@@ -577,7 +634,14 @@ export async function updateAdminUser(
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.getUserById(authId)
 
-    if (authError) throw new ApiError(400, authError.message)
+    if (authError) {
+      throw safeApiError(
+        'users.updateAdmin.authGet',
+        authError,
+        400,
+        'No se pudo consultar la cuenta del usuario',
+      )
+    }
 
     const patch: {
       email?: string
@@ -597,7 +661,14 @@ export async function updateAdminUser(
     const { data: updated, error: updateError } =
       await supabaseAdmin.auth.admin.updateUserById(authId, patch)
 
-    if (updateError) throw new ApiError(400, updateError.message)
+    if (updateError) {
+      throw safeApiError(
+        'users.updateAdmin.authUpdate',
+        updateError,
+        400,
+        'No se pudo actualizar la cuenta del usuario',
+      )
+    }
     resolvedEmail = updated.user.email ?? null
   } else if (email || password) {
     if (!email || !password) {
@@ -616,7 +687,14 @@ export async function updateAdminUser(
       ban_duration: createBanDuration(estado.activo),
     })
 
-    if (error) throw new ApiError(400, error.message)
+    if (error) {
+      throw safeApiError(
+        'users.updateAdmin.authCreate',
+        error,
+        400,
+        'No se pudo crear la cuenta del usuario',
+      )
+    }
     authId = data.user.id
     resolvedEmail = data.user.email ?? null
   }
@@ -637,7 +715,14 @@ export async function updateAdminUser(
     .select(USER_SELECT)
     .single()
 
-  if (profileError) throw new ApiError(400, profileError.message)
+  if (profileError) {
+    throw safeApiError(
+      'users.updateAdmin.profile',
+      profileError,
+      400,
+      'No se pudo actualizar el perfil del usuario',
+    )
+  }
 
   return { ...(profile as Usuario), email: resolvedEmail }
 }

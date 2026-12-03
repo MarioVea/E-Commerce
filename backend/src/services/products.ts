@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 import type { Producto, ProductResponse } from '../types/domain'
 import { getIdByValue, lookups } from './lookups'
 import { getOrCreateDemoProvider } from './inventory'
@@ -288,7 +288,14 @@ export async function listProducts(
   }
 
   const { data, error } = await query
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'products.list',
+      error,
+      500,
+      'No se pudieron consultar los productos',
+    )
+  }
 
   const filtered = ((data ?? []) as unknown as Producto[])
     .map((product) => shapeProduct(product, params.includeCost ?? false))
@@ -345,7 +352,14 @@ export async function getProduct(
 
   const { data, error } = await query.maybeSingle()
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'products.get',
+      error,
+      500,
+      'No se pudo consultar el producto',
+    )
+  }
   if (!data) throw new ApiError(404, 'Producto no encontrado')
 
   const product = shapeProduct(data as unknown as Producto, includeCost)
@@ -371,7 +385,14 @@ export async function getProductsByIds(
   }
 
   const { data, error } = await query
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'products.getByIds',
+      error,
+      500,
+      'No se pudieron consultar los productos',
+    )
+  }
 
   const products = ((data ?? []) as unknown as Producto[]).map((product) =>
     shapeProduct(product, includeCost),
@@ -417,7 +438,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
     .select('id_producto')
     .single()
 
-  if (error) throw new ApiError(400, error.message)
+  if (error) {
+    throw safeApiError(
+      'products.create',
+      error,
+      400,
+      'No se pudo crear el producto. Revisa los datos',
+    )
+  }
 
   const variants =
     input.variantes && input.variantes.length > 0
@@ -453,7 +481,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
         .select('id_producto_talla')
         .single()
 
-      if (tallaError) throw new ApiError(400, tallaError.message)
+      if (tallaError) {
+        throw safeApiError(
+          'products.create.talla',
+          tallaError,
+          400,
+          'No se pudo guardar la talla del producto',
+        )
+      }
       productoTallaId = createdTalla.id_producto_talla
     }
 
@@ -474,7 +509,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
       .select('id_producto_color')
       .single()
 
-    if (colorError) throw new ApiError(400, colorError.message)
+    if (colorError) {
+      throw safeApiError(
+        'products.create.color',
+        colorError,
+        400,
+        'No se pudo guardar el color del producto',
+      )
+    }
     productoColorId = createdColor.id_producto_color
 
     if (variant.stock > 0) {
@@ -485,7 +527,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
         minimo: 0,
       })
 
-      if (inventoryError) throw new ApiError(400, inventoryError.message)
+      if (inventoryError) {
+        throw safeApiError(
+          'products.create.inventory',
+          inventoryError,
+          400,
+          'No se pudo guardar el inventario del producto',
+        )
+      }
     }
   }
 
@@ -530,7 +579,14 @@ export async function updateProduct(
       .select('id_producto')
       .maybeSingle()
 
-    if (error) throw new ApiError(400, error.message)
+    if (error) {
+      throw safeApiError(
+        'products.update',
+        error,
+        400,
+        'No se pudo actualizar el producto. Revisa los datos',
+      )
+    }
     if (!data) throw new ApiError(404, 'Producto no encontrado')
   }
 
@@ -552,7 +608,14 @@ async function updateProductVariant(
     .eq('id_producto', productId)
     .maybeSingle()
 
-  if (currentError) throw new ApiError(500, currentError.message)
+  if (currentError) {
+    throw safeApiError(
+      'products.variant.current',
+      currentError,
+      500,
+      'No se pudo consultar la variante',
+    )
+  }
   if (!current) throw new ApiError(404, 'La variante no pertenece al producto')
 
   const { data: existingTalla, error: tallaQueryError } = await supabaseAdmin
@@ -562,7 +625,14 @@ async function updateProductVariant(
     .eq('id_talla', input.id_talla)
     .maybeSingle()
 
-  if (tallaQueryError) throw new ApiError(500, tallaQueryError.message)
+  if (tallaQueryError) {
+    throw safeApiError(
+      'products.variant.tallaQuery',
+      tallaQueryError,
+      500,
+      'No se pudo consultar la talla de la variante',
+    )
+  }
 
   let productoTallaId: number
 
@@ -575,7 +645,14 @@ async function updateProductVariant(
       .select('id_producto_talla')
       .single()
 
-    if (tallaError) throw new ApiError(400, tallaError.message)
+    if (tallaError) {
+      throw safeApiError(
+        'products.variant.talla',
+        tallaError,
+        400,
+        'No se pudo guardar la talla de la variante',
+      )
+    }
     productoTallaId = Number(createdTalla.id_producto_talla)
   }
 
@@ -597,7 +674,12 @@ async function updateProductVariant(
     if (colorError.code === '23505') {
       throw new ApiError(409, 'Ya existe una variante con ese color y talla')
     }
-    throw new ApiError(400, colorError.message)
+    throw safeApiError(
+      'products.variant.color',
+      colorError,
+      400,
+      'No se pudo actualizar la variante',
+    )
   }
 
   const { data: inventory, error: inventoryError } = await supabaseAdmin
@@ -608,7 +690,14 @@ async function updateProductVariant(
     .limit(1)
     .maybeSingle()
 
-  if (inventoryError) throw new ApiError(500, inventoryError.message)
+  if (inventoryError) {
+    throw safeApiError(
+      'products.variant.inventory',
+      inventoryError,
+      500,
+      'No se pudo consultar el inventario de la variante',
+    )
+  }
 
   if (inventory) {
     const { error: stockError } = await supabaseAdmin
@@ -616,7 +705,14 @@ async function updateProductVariant(
       .update({ stock: input.stock })
       .eq('id_inventario', inventory.id_inventario)
 
-    if (stockError) throw new ApiError(400, stockError.message)
+    if (stockError) {
+      throw safeApiError(
+        'products.variant.stockUpdate',
+        stockError,
+        400,
+        'No se pudo actualizar el stock de la variante',
+      )
+    }
     return
   }
 
@@ -628,7 +724,14 @@ async function updateProductVariant(
     minimo: 0,
   })
 
-  if (stockError) throw new ApiError(400, stockError.message)
+  if (stockError) {
+    throw safeApiError(
+      'products.variant.stockInsert',
+      stockError,
+      400,
+      'No se pudo guardar el stock de la variante',
+    )
+  }
 }
 
 export async function deactivateProduct(id: number): Promise<ProductResponse> {

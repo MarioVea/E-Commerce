@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 import type {
   Direccion,
   OrderConfirmationResponse,
@@ -132,7 +132,14 @@ export async function getOrder(id: number): Promise<Venta> {
     .eq('id_venta', id)
     .maybeSingle()
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'orders.getOrder',
+      error,
+      500,
+      'No se pudo consultar el pedido',
+    )
+  }
   if (!data) throw new ApiError(404, 'Pedido no encontrado')
 
   return shapeOrder(data as unknown as Venta)
@@ -176,7 +183,14 @@ export async function listOrders(
   }
 
   const { data, error } = await query
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'orders.listOrders',
+      error,
+      500,
+      'No se pudieron consultar los pedidos',
+    )
+  }
 
   let orders = ((data ?? []) as unknown as Venta[]).map(shapeOrder)
   const term = filters.q?.trim().toLowerCase()
@@ -277,7 +291,14 @@ export async function priceCart(
     )
     .in('id_producto_color', ids)
 
-  if (variantError) throw new ApiError(500, variantError.message)
+  if (variantError) {
+    throw safeApiError(
+      'orders.pricing.variant',
+      variantError,
+      500,
+      'No se pudo validar el producto del pedido',
+    )
+  }
 
   const variantMap = new Map(
     ((variants ?? []) as unknown as Array<{
@@ -620,7 +641,14 @@ export async function createOrder(
     .select('id_venta')
     .single()
 
-  if (saleError) throw new ApiError(400, saleError.message)
+  if (saleError) {
+    throw safeApiError(
+      'orders.create.sale',
+      saleError,
+      400,
+      'No se pudo crear el pedido. Inténtalo de nuevo',
+    )
+  }
 
   const { error: detailError } = await supabaseAdmin.from('venta_detalle').insert(
     priced.items.map((detail) => ({
@@ -646,7 +674,12 @@ export async function createOrder(
       )
     }
 
-    throw new ApiError(400, detailError.message)
+    throw safeApiError(
+      'orders.create.detail',
+      detailError,
+      400,
+      'No se pudieron guardar los productos del pedido',
+    )
   }
 
   if (coupon && application) {
@@ -728,7 +761,14 @@ export async function cancelOrder(
     .in('id_estado_venta', [estadoPendiente, estadoPagada])
     .select('id_venta')
 
-  if (error) throw new ApiError(400, error.message)
+  if (error) {
+    throw safeApiError(
+      'orders.cancel',
+      error,
+      400,
+      'No se pudo cancelar el pedido. Inténtalo de nuevo',
+    )
+  }
 
   if (!data?.length) {
     throw new ApiError(
@@ -764,7 +804,14 @@ export async function returnOrder(
     })
     .eq('id_venta', id)
 
-  if (error) throw new ApiError(400, error.message)
+  if (error) {
+    throw safeApiError(
+      'orders.return',
+      error,
+      400,
+      'No se pudo registrar la devolución del pedido. Inténtalo de nuevo',
+    )
+  }
 
   // El stock se repone automáticamente desde la base de datos (RF-38).
 
@@ -839,7 +886,14 @@ export async function updateOrderStatus(
     .eq('id_estado_venta', order.id_estado_venta)
     .select('id_venta')
 
-  if (error) throw new ApiError(400, error.message)
+  if (error) {
+    throw safeApiError(
+      'orders.updateStatus',
+      error,
+      400,
+      'No se pudo actualizar el estado del pedido. Inténtalo de nuevo',
+    )
+  }
 
   if (!data?.length) {
     throw new ApiError(
@@ -862,7 +916,14 @@ export async function listOrdersByStates(states: string[]): Promise<Venta[]> {
     .in('id_estado_venta', ids)
     .order('fecha_creacion', { ascending: false })
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'orders.listByStates',
+      error,
+      500,
+      'No se pudieron consultar los pedidos',
+    )
+  }
 
   return ((data ?? []) as unknown as Venta[]).map(shapeOrder)
 }
@@ -877,9 +938,30 @@ export async function getStats() {
     supabaseAdmin.from('usuario').select('id_usuario', { count: 'exact', head: true }),
   ])
 
-  if (salesResult.error) throw new ApiError(500, salesResult.error.message)
-  if (productsResult.error) throw new ApiError(500, productsResult.error.message)
-  if (usersResult.error) throw new ApiError(500, usersResult.error.message)
+  if (salesResult.error) {
+    throw safeApiError(
+      'orders.stats.sales',
+      salesResult.error,
+      500,
+      'No se pudieron consultar las métricas de ventas',
+    )
+  }
+  if (productsResult.error) {
+    throw safeApiError(
+      'orders.stats.products',
+      productsResult.error,
+      500,
+      'No se pudieron consultar las métricas de productos',
+    )
+  }
+  if (usersResult.error) {
+    throw safeApiError(
+      'orders.stats.users',
+      usersResult.error,
+      500,
+      'No se pudieron consultar las métricas de usuarios',
+    )
+  }
 
   const stateIds = {
     Pendiente: await lookups.estadoVenta('Pendiente'),

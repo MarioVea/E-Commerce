@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 import type { InventarioAdminItem } from '../types/domain'
 import type {
   InventoryListQuery,
@@ -159,7 +159,14 @@ export async function getOrCreateDemoProvider(): Promise<number> {
     .limit(1)
     .maybeSingle()
 
-  if (error) throw new ApiError(500, error.message)
+  if (error) {
+    throw safeApiError(
+      'inventory.list',
+      error,
+      500,
+      'No se pudo consultar el inventario',
+    )
+  }
   if (data) return Number(data.id_proveedor)
 
   const { data: created, error: createError } = await supabaseAdmin
@@ -168,7 +175,14 @@ export async function getOrCreateDemoProvider(): Promise<number> {
     .select('id_proveedor')
     .single()
 
-  if (createError) throw new ApiError(400, createError.message)
+  if (createError) {
+    throw safeApiError(
+      'inventory.save',
+      createError,
+      400,
+      'No se pudo guardar el inventario. Revisa los datos',
+    )
+  }
   return Number(created.id_proveedor)
 }
 

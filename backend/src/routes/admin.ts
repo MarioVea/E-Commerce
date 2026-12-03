@@ -3,7 +3,7 @@ import { env } from '../config/env'
 import { supabaseAdmin } from '../config/supabase'
 import { upload } from '../middleware/upload'
 import { rateLimit } from '../middleware/rateLimit'
-import { ApiError, asyncHandler } from '../utils/http'
+import { ApiError, asyncHandler, safeApiError } from '../utils/http'
 import { bootstrapSchema } from '../validators/auth'
 import {
   adminProductListQuerySchema,
@@ -219,7 +219,12 @@ adminPublicRouter.post(
     })
 
     if (listError) {
-      throw new ApiError(500, listError.message)
+      throw safeApiError(
+        'admin.bootstrap.listUsers',
+        listError,
+        500,
+        'No se pudieron consultar los usuarios de autenticación',
+      )
     }
 
     const adminExists = list.users.some((user) => user.app_metadata?.role === 'admin')
@@ -246,7 +251,12 @@ adminPublicRouter.post(
     })
 
     if (error) {
-      throw new ApiError(400, error.message)
+      throw safeApiError(
+        'admin.bootstrap.createUser',
+        error,
+        400,
+        'No se pudo crear el usuario administrador. Revisa los datos',
+      )
     }
 
     try {

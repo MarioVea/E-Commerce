@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '../config/supabase'
-import { ApiError } from '../utils/http'
+import { ApiError, safeApiError } from '../utils/http'
 
 /**
  * Resolves the numeric primary key of a catalog row from a human-readable value.
@@ -20,11 +20,16 @@ export async function getIdByValue(
     .maybeSingle()
 
   if (error) {
-    throw new ApiError(500, error.message)
+    throw safeApiError(
+      'lookups.getIdByValue',
+      error,
+      500,
+      'No se pudo consultar el catálogo',
+    )
   }
 
   if (!data) {
-    throw new ApiError(500, `No se encontró "${value}" en ${table}.${nameColumn}`)
+    throw new ApiError(500, 'No se encontró el registro del catálogo solicitado')
   }
 
   return Number((data as unknown as Record<string, unknown>)[idColumn])
