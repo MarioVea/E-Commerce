@@ -18,6 +18,7 @@ import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
 import ReturnRequest from './pages/ReturnRequest'
+import Returns from './pages/Returns'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
 import AddressForm from './pages/AddressForm'
@@ -93,17 +94,7 @@ export default function App() {
             <Route path=":id" element={<OrderDetail />} />
             <Route path=":id/return" element={<ReturnRequest />} />
           </Route>
-          <Route
-            path="returns"
-            element={
-              <PlaceholderPage
-                title="Devoluciones"
-                description="Muy pronto podrás solicitar devoluciones y consultar su estado."
-                backTo="/account/orders"
-                backLabel="Volver a mis pedidos"
-              />
-            }
-          />
+          <Route path="returns" element={<Returns />} />
           <Route
             path="wishlist"
             element={
