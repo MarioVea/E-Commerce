@@ -13,6 +13,7 @@ import {
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
+import type { Address } from '../types'
 import { cn } from '../utils/cn'
 import {
   Badge,
@@ -28,6 +29,7 @@ import {
   type StepItem,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
+import { AddressStep, formatAddressSummary } from '../components/checkout'
 
 const CHECKOUT_STEPS: StepItem[] = [
   {
@@ -73,6 +75,7 @@ export default function Checkout() {
   const navigate = useNavigate()
 
   const [currentStep, setCurrentStep] = useState(0)
+  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -80,6 +83,11 @@ export default function Checkout() {
   const isLastStep = currentStep === CHECKOUT_STEPS.length - 1
 
   function handleNextStep(): void {
+    if (currentStep === 0 && !selectedAddress) {
+      setError('Selecciona o guarda una dirección de envío para continuar.')
+      return
+    }
+
     setError('')
     setCurrentStep((step) => Math.min(step + 1, CHECKOUT_STEPS.length - 1))
   }
@@ -104,6 +112,12 @@ export default function Checkout() {
       return
     }
 
+    if (!selectedAddress) {
+      setCurrentStep(0)
+      setError('Selecciona una dirección de envío antes de confirmar tu compra.')
+      return
+    }
+
     setError('')
     setLoading(true)
 
@@ -113,6 +127,7 @@ export default function Checkout() {
           id_producto_color: item.id_producto_color,
           cantidad: item.cantidad,
         })),
+        id_direccion_envio: selectedAddress.id_direccion,
       })
       clear()
       toast.success(
@@ -172,7 +187,7 @@ export default function Checkout() {
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
-        <form onSubmit={handleSubmit} noValidate>
+        <div className="space-y-5">
           <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
@@ -205,16 +220,11 @@ export default function Checkout() {
 
             <CardContent className="space-y-5">
               {currentStep === 0 && (
-                <div className="space-y-3 rounded-control border border-line bg-sand/30 p-4">
-                  <p className="text-sm font-semibold text-ink">
-                    Dirección de envío
-                  </p>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    En este paso elegirás o registrarás la dirección donde
-                    recibirás tus gorras. Puedes continuar al siguiente paso
-                    para revisar el envío y confirmar tu pedido.
-                  </p>
-                </div>
+                <AddressStep
+                  selectedAddressId={selectedAddress?.id_direccion ?? null}
+                  onSelectAddress={setSelectedAddress}
+                  onStepErrorClear={() => setError('')}
+                />
               )}
 
               {currentStep === 1 && (
@@ -243,15 +253,28 @@ export default function Checkout() {
 
               {currentStep === 3 && (
                 <div className="space-y-4">
-                  <div className="rounded-control border border-line bg-sand/30 p-4">
-                    <p className="text-sm font-semibold text-ink">
-                      Revisión final de tu pedido
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                      Verifica los artículos y cantidades antes de confirmar tu
-                      compra.
-                    </p>
-                  </div>
+                  {selectedAddress && (
+                    <div className="rounded-control border border-line bg-sand/30 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                          Dirección de entrega
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(0)}
+                          className="text-xs font-medium text-primary-dark underline underline-offset-4 hover:text-primary dark:text-primary"
+                        >
+                          Cambiar
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold text-ink">
+                        {selectedAddress.alias} · {selectedAddress.destinatario}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                        {formatAddressSummary(selectedAddress)}
+                      </p>
+                    </div>
+                  )}
 
                   <ul className="divide-y divide-line rounded-control border border-line bg-canvas px-4">
                     {items.map((item) => (
@@ -286,7 +309,11 @@ export default function Checkout() {
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"
+              >
                 {isFirstStep ? (
                   <Link
                     to="/cart"
@@ -334,10 +361,10 @@ export default function Checkout() {
                     Continuar a {CHECKOUT_STEPS[currentStep + 1].label}
                   </Button>
                 )}
-              </div>
+              </form>
             </CardContent>
           </Card>
-        </form>
+        </div>
 
         <aside className="lg:sticky lg:top-6">
           <Card>
