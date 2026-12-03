@@ -8,6 +8,7 @@ import {
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
 import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
@@ -54,17 +55,7 @@ export default function App() {
 
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
-        <Route
-          path="forgot-password"
-          element={
-            <PlaceholderPage
-              title="Recuperar contraseña"
-              description="Muy pronto podrás solicitar un enlace para restablecer tu contraseña."
-              backTo="/login"
-              backLabel="Volver a iniciar sesión"
-            />
-          }
-        />
+        <Route path="forgot-password" element={<ForgotPassword />} />
         <Route
           path="reset-password"
           element={
