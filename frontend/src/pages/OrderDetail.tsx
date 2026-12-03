@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -10,13 +10,14 @@ import {
   MapPin,
   Package,
   Phone,
+  RotateCcw,
   Truck,
   User,
   XCircle,
 } from 'lucide-react'
 import { api } from '../services/api'
 import { useToast } from '../context/ToastContext'
-import type { Order, OrderTracking } from '../types'
+import { useOrderDetail } from '../hooks/useOrderDetail'
 import { cn } from '../utils/cn'
 import {
   Badge,
@@ -34,15 +35,11 @@ import {
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import {
   canCancelOrder,
+  canReturnOrder,
   formatOrderDate,
   formatOrderNumber,
   getOrderStatus,
 } from '../utils/orders'
-
-interface OrderBundle {
-  order: Order
-  tracking: OrderTracking
-}
 
 function readApiFailure(error: unknown): {
   message: string
@@ -106,21 +103,7 @@ export default function OrderDetail() {
   const orderId = Number(id)
   const isValidId = Number.isInteger(orderId) && orderId > 0
 
-  const orderQuery = useQuery({
-    queryKey: ['order', orderId],
-    enabled: isValidId,
-    queryFn: async (): Promise<OrderBundle> => {
-      const [orderResponse, trackingResponse] = await Promise.all([
-        api.get<Order>(`/orders/${orderId}`),
-        api.get<OrderTracking>(`/orders/${orderId}/tracking`),
-      ])
-
-      return {
-        order: orderResponse.data,
-        tracking: trackingResponse.data,
-      }
-    },
-  })
+  const orderQuery = useOrderDetail(orderId, isValidId)
 
   const cancelMutation = useMutation({
     mutationFn: async () => {
@@ -210,6 +193,7 @@ export default function OrderDetail() {
     null
   const status = getOrderStatus(statusName)
   const canCancel = canCancelOrder(statusName)
+  const canReturn = canReturnOrder(statusName)
   const createdAt = formatOrderDate(order.fecha_creacion)
 
   const details = order.venta_detalle ?? []
@@ -294,6 +278,19 @@ export default function OrderDetail() {
               >
                 Cancelar pedido
               </Button>
+            )}
+            {canReturn && (
+              <Link
+                to={`/account/orders/${order.id_venta}/return`}
+                className={cn(
+                  buttonBaseClasses,
+                  buttonVariantClasses.ghost,
+                  'h-9 px-3 text-sm',
+                )}
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Solicitar devolución
+              </Link>
             )}
           </div>
         </div>

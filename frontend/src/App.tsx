@@ -17,6 +17,7 @@ import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
+import ReturnRequest from './pages/ReturnRequest'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
 import AddressForm from './pages/AddressForm'
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="orders">
             <Route index element={<Orders />} />
             <Route path=":id" element={<OrderDetail />} />
+            <Route path=":id/return" element={<ReturnRequest />} />
           </Route>
           <Route
             path="returns"

@@ -34,8 +34,6 @@ import {
   getOrderStatus,
 } from '../utils/orders'
 
-type OrderAction = 'cancel' | 'return'
-
 function readApiError(error: unknown, fallback: string): string {
   if (typeof error === 'object' && error !== null && 'response' in error) {
     const response = (
@@ -88,28 +86,24 @@ export default function Orders() {
     },
   })
 
-  const action = useMutation({
-    mutationFn: async ({ id, type }: { id: number; type: OrderAction }) => {
-      await api.post(`/orders/${id}/${type}`)
-      return { id, type }
+  const cancelOrder = useMutation({
+    mutationFn: async (order: Order) => {
+      await api.post(`/orders/${order.id_venta}/cancel`)
+      return order
     },
-    onSuccess: ({ type }) => {
+    onSuccess: () => {
       setOrderToCancel(null)
       queryClient.invalidateQueries({ queryKey: ['orders'] })
       queryClient.invalidateQueries({ queryKey: ['products'] })
       toast.success(
-        type === 'cancel' ? 'Pedido cancelado' : 'Devolución solicitada',
-        type === 'cancel'
-          ? 'El pedido se canceló correctamente.'
-          : 'Recibimos tu solicitud de devolución.',
+        'Pedido cancelado',
+        'El pedido se canceló correctamente.',
       )
     },
-    onError: (error: unknown, variables) => {
+    onError: (error: unknown) => {
       setOrderToCancel(null)
       toast.error(
-        variables.type === 'cancel'
-          ? 'No pudimos cancelar el pedido'
-          : 'No pudimos solicitar la devolución',
+        'No pudimos cancelar el pedido',
         readApiError(error, 'Intenta nuevamente en unos momentos.'),
       )
     },
@@ -182,7 +176,8 @@ export default function Orders() {
             const remaining = details.length - visibleDetails.length
             const createdAt = formatOrderDate(order.fecha_creacion)
             const isActingOnOrder =
-              action.isPending && action.variables?.id === order.id_venta
+              cancelOrder.isPending &&
+              cancelOrder.variables?.id_venta === order.id_venta
 
             return (
               <Card key={order.id_venta} padding="none" className="overflow-hidden">
@@ -309,7 +304,7 @@ export default function Orders() {
                         variant="ghost"
                         size="sm"
                         loading={isActingOnOrder}
-                        disabled={action.isPending}
+                        disabled={cancelOrder.isPending}
                         onClick={() => setOrderToCancel(order)}
                         leftIcon={
                           <XCircle
@@ -324,26 +319,20 @@ export default function Orders() {
                     )}
 
                     {canReturn && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        loading={isActingOnOrder}
-                        disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate({
-                            id: order.id_venta,
-                            type: 'return',
-                          })
-                        }
-                        leftIcon={
-                          <RotateCcw
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          />
-                        }
+                      <Link
+                        to={`/account/orders/${order.id_venta}/return`}
+                        className={cn(
+                          buttonBaseClasses,
+                          buttonVariantClasses.ghost,
+                          'h-9 px-3 text-sm',
+                        )}
                       >
-                        Devolver pedido
-                      </Button>
+                        <RotateCcw
+                          className="h-4 w-4"
+                          aria-hidden="true"
+                        />
+                        Solicitar devolución
+                      </Link>
                     )}
 
                     <Link
@@ -379,14 +368,11 @@ export default function Orders() {
       <ConfirmDialog
         open={Boolean(orderToCancel)}
         onClose={() => {
-          if (!action.isPending) setOrderToCancel(null)
+          if (!cancelOrder.isPending) setOrderToCancel(null)
         }}
         onConfirm={() => {
           if (orderToCancel) {
-            action.mutate({
-              id: orderToCancel.id_venta,
-              type: 'cancel',
-            })
+            cancelOrder.mutate(orderToCancel)
           }
         }}
         title="Cancelar pedido"
@@ -401,7 +387,7 @@ export default function Orders() {
         }
         confirmLabel="Cancelar pedido"
         cancelLabel="Conservar pedido"
-        loading={action.isPending && action.variables?.type === 'cancel'}
+        loading={cancelOrder.isPending}
       />
     </div>
   )
