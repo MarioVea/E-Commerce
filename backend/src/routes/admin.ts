@@ -167,12 +167,15 @@ adminPublicRouter.post(
   '/bootstrap',
   asyncHandler(async (req, res) => {
     if (!env.adminBootstrapSecret) {
-      throw new ApiError(500, 'ADMIN_BOOTSTRAP_SECRET is not configured')
+      throw new ApiError(
+        500,
+        'La variable ADMIN_BOOTSTRAP_SECRET no está configurada',
+      )
     }
 
     const secret = req.header('x-bootstrap-secret') ?? (req.body?.secret as string | undefined)
     if (secret !== env.adminBootstrapSecret) {
-      throw new ApiError(403, 'Invalid bootstrap secret')
+      throw new ApiError(403, 'El secreto de inicialización no es válido')
     }
 
     const { data: list, error: listError } = await supabaseAdmin.auth.admin.listUsers({
@@ -186,7 +189,10 @@ adminPublicRouter.post(
 
     const adminExists = list.users.some((user) => user.app_metadata?.role === 'admin')
     if (adminExists) {
-      throw new ApiError(409, 'An admin already exists. Bootstrap is disabled.')
+      throw new ApiError(
+        409,
+        'Ya existe un administrador. La inicialización está deshabilitada',
+      )
     }
 
     const input = bootstrapSchema.parse(req.body)
@@ -225,7 +231,7 @@ adminPublicRouter.post(
     }
 
     res.status(201).json({
-      message: 'Admin created',
+      message: 'Administrador creado correctamente',
       user: { id: data.user.id, email: data.user.email, role: 'admin' },
     })
   }),

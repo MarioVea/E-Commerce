@@ -11,14 +11,14 @@ export async function requireAuth(
   try {
     const header = req.headers.authorization
     if (!header?.startsWith('Bearer ')) {
-      throw new ApiError(401, 'Missing bearer token')
+      throw new ApiError(401, 'Falta el token de autenticación')
     }
 
     const token = header.slice('Bearer '.length)
     const { data, error } = await supabaseAnon.auth.getUser(token)
 
     if (error || !data.user) {
-      throw new ApiError(401, 'Invalid or expired token')
+      throw new ApiError(401, 'El token no es válido o ha expirado')
     }
 
     req.user = data.user
