@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -11,16 +12,20 @@ import {
   Phone,
   Truck,
   User,
+  XCircle,
 } from 'lucide-react'
 import { api } from '../services/api'
+import { useToast } from '../context/ToastContext'
 import type { Order, OrderTracking } from '../types'
 import { cn } from '../utils/cn'
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  ConfirmDialog,
   ErrorState,
   Price,
   Skeleton,
@@ -28,6 +33,7 @@ import {
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import {
+  canCancelOrder,
   formatOrderDate,
   formatOrderNumber,
   getOrderStatus,
@@ -94,6 +100,9 @@ function OrderDetailSkeleton() {
 
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const orderId = Number(id)
   const isValidId = Number.isInteger(orderId) && orderId > 0
 
@@ -110,6 +119,29 @@ export default function OrderDetail() {
         order: orderResponse.data,
         tracking: trackingResponse.data,
       }
+    },
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      await api.post(`/orders/${orderId}/cancel`)
+    },
+    onSuccess: () => {
+      setCancelDialogOpen(false)
+      queryClient.invalidateQueries({ queryKey: ['order', orderId] })
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success(
+        'Pedido cancelado',
+        'El pedido se canceló correctamente.',
+      )
+    },
+    onError: (error: unknown) => {
+      setCancelDialogOpen(false)
+      toast.error(
+        'No pudimos cancelar el pedido',
+        readApiFailure(error).message,
+      )
     },
   })
 
@@ -177,6 +209,7 @@ export default function OrderDetail() {
     order.estado_venta?.nombre_estado ??
     null
   const status = getOrderStatus(statusName)
+  const canCancel = canCancelOrder(statusName)
   const createdAt = formatOrderDate(order.fecha_creacion)
 
   const details = order.venta_detalle ?? []
@@ -245,9 +278,24 @@ export default function OrderDetail() {
             </div>
           </div>
 
-          <Badge variant={status.variant} size="md">
-            {status.label}
-          </Badge>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <Badge variant={status.variant} size="md">
+              {status.label}
+            </Badge>
+            {canCancel && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCancelDialogOpen(true)}
+                leftIcon={
+                  <XCircle className="h-4 w-4" aria-hidden="true" />
+                }
+                className="text-danger hover:bg-danger/10"
+              >
+                Cancelar pedido
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -590,6 +638,28 @@ export default function OrderDetail() {
           </Card>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={cancelDialogOpen}
+        onClose={() => {
+          if (!cancelMutation.isPending) setCancelDialogOpen(false)
+        }}
+        onConfirm={() => cancelMutation.mutate()}
+        title="Cancelar pedido"
+        message={
+          <>
+            ¿Seguro que quieres cancelar el pedido{' '}
+            <span className="font-semibold text-ink">
+              {formatOrderNumber(order)}
+            </span>
+            ? Se marcará como cancelado y no podrá reactivarse. Solo puedes
+            cancelar antes de que el pedido se envíe.
+          </>
+        }
+        confirmLabel="Cancelar pedido"
+        cancelLabel="Conservar pedido"
+        loading={cancelMutation.isPending}
+      />
     </div>
   )
 }

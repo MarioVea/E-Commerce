@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
@@ -17,6 +18,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Price,
@@ -76,6 +78,7 @@ function OrdersSkeleton() {
 export default function Orders() {
   const toast = useToast()
   const queryClient = useQueryClient()
+  const [orderToCancel, setOrderToCancel] = useState<Order | null>(null)
 
   const ordersQuery = useQuery({
     queryKey: ['orders'],
@@ -91,6 +94,7 @@ export default function Orders() {
       return { id, type }
     },
     onSuccess: ({ type }) => {
+      setOrderToCancel(null)
       queryClient.invalidateQueries({ queryKey: ['orders'] })
       queryClient.invalidateQueries({ queryKey: ['products'] })
       toast.success(
@@ -101,6 +105,7 @@ export default function Orders() {
       )
     },
     onError: (error: unknown, variables) => {
+      setOrderToCancel(null)
       toast.error(
         variables.type === 'cancel'
           ? 'No pudimos cancelar el pedido'
@@ -305,12 +310,7 @@ export default function Orders() {
                         size="sm"
                         loading={isActingOnOrder}
                         disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate({
-                            id: order.id_venta,
-                            type: 'cancel',
-                          })
-                        }
+                        onClick={() => setOrderToCancel(order)}
                         leftIcon={
                           <XCircle
                             className="h-4 w-4"
@@ -375,6 +375,34 @@ export default function Orders() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(orderToCancel)}
+        onClose={() => {
+          if (!action.isPending) setOrderToCancel(null)
+        }}
+        onConfirm={() => {
+          if (orderToCancel) {
+            action.mutate({
+              id: orderToCancel.id_venta,
+              type: 'cancel',
+            })
+          }
+        }}
+        title="Cancelar pedido"
+        message={
+          <>
+            ¿Seguro que quieres cancelar el pedido{' '}
+            <span className="font-semibold text-ink">
+              {orderToCancel ? formatOrderNumber(orderToCancel) : ''}
+            </span>
+            ? El pedido se marcará como cancelado y no podrá reactivarse.
+          </>
+        }
+        confirmLabel="Cancelar pedido"
+        cancelLabel="Conservar pedido"
+        loading={action.isPending && action.variables?.type === 'cancel'}
+      />
     </div>
   )
 }
