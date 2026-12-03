@@ -21,6 +21,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
+import { ReviewsSection } from '../components/reviews'
 import { cn } from '../utils/cn'
 import type { Product } from '../types'
 
@@ -697,6 +698,8 @@ export default function ProductDetail() {
           </Link>
         </div>
       </div>
+
+      <ReviewsSection productId={data.id_producto} />
     </section>
   )
 }

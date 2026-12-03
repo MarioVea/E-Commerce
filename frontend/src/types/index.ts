@@ -163,3 +163,23 @@ export interface EstadoVenta {
   id_estado: number
   nombre_estado: string
 }
+
+export interface Review {
+  id_resena: number
+  id_producto: number
+  autor: string
+  calificacion: number
+  comentario: string | null
+  fecha_creacion: string
+}
+
+export interface ReviewSummary {
+  calificacion_promedio: number
+  total_resenas: number
+}
+
+export interface ProductReviews {
+  id_producto: number
+  resumen: ReviewSummary
+  resenas: Review[]
+}
