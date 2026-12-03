@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { env } from '../config/env'
 import { supabaseAdmin } from '../config/supabase'
 import { upload } from '../middleware/upload'
+import { rateLimit } from '../middleware/rateLimit'
 import { ApiError, asyncHandler } from '../utils/http'
 import { bootstrapSchema } from '../validators/auth'
 import {
@@ -165,6 +166,13 @@ export const adminRouter = Router()
 
 adminPublicRouter.post(
   '/bootstrap',
+  rateLimit({
+    name: 'admin-bootstrap',
+    windowMs: 15 * 60_000,
+    max: 5,
+    message:
+      'Demasiados intentos de inicialización. Espera unos minutos e inténtalo de nuevo',
+  }),
   asyncHandler(async (req, res) => {
     if (!env.adminBootstrapSecret) {
       throw new ApiError(

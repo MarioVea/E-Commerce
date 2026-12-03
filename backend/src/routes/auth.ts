@@ -6,6 +6,7 @@ import {
   supabaseAnon,
 } from '../config/supabase'
 import { requireAuth } from '../middleware/auth'
+import { emailKey, rateLimit } from '../middleware/rateLimit'
 import { ApiError, asyncHandler } from '../utils/http'
 import {
   createProfile,
@@ -163,6 +164,14 @@ function translatePasswordResetError(error: {
 
 authRouter.post(
   '/register',
+  rateLimit({
+    name: 'register',
+    windowMs: 15 * 60_000,
+    max: 5,
+    key: emailKey,
+    message:
+      'Demasiados intentos de registro. Espera unos minutos e inténtalo de nuevo',
+  }),
   asyncHandler(async (req, res) => {
     const input = registerSchema.parse(req.body)
     const fallback = splitFullName(input.fullName)
@@ -172,7 +181,7 @@ authRouter.post(
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: input.email,
       password: input.password,
-      email_confirm: true,
+      email_confirm: !env.requireEmailConfirmation,
       app_metadata: { role: 'customer' },
       user_metadata: {
         full_name: input.fullName ?? `${nombre} ${primerApellido}`.trim(),
@@ -203,6 +212,27 @@ authRouter.post(
       )
     }
 
+    if (env.requireEmailConfirmation) {
+      const { error: confirmError } = await supabaseAnon.auth.resend({
+        type: 'signup',
+        email: input.email,
+        options: {
+          emailRedirectTo: `${env.frontendUrl.replace(/\/+$/, '')}/login`,
+        },
+      })
+
+      if (confirmError) {
+        console.error('[auth/register] confirmation email', confirmError.message)
+      }
+
+      res.status(201).json({
+        requiresEmailConfirmation: true,
+        message:
+          'Cuenta creada. Revisa tu correo electrónico y confirma tu cuenta para iniciar sesión',
+      })
+      return
+    }
+
     const { data: login, error: loginError } = await supabaseAnon.auth.signInWithPassword({
       email: input.email,
       password: input.password,
@@ -226,6 +256,14 @@ authRouter.post(
 
 authRouter.post(
   '/login',
+  rateLimit({
+    name: 'login',
+    windowMs: 15 * 60_000,
+    max: 10,
+    key: emailKey,
+    message:
+      'Demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo',
+  }),
   asyncHandler(async (req, res) => {
     const { email, password } = loginSchema.parse(req.body)
 
@@ -257,6 +295,14 @@ authRouter.post(
 
 authRouter.post(
   '/forgot-password',
+  rateLimit({
+    name: 'forgot-password',
+    windowMs: 15 * 60_000,
+    max: 5,
+    key: emailKey,
+    message:
+      'Demasiadas solicitudes de recuperación. Espera unos minutos e inténtalo de nuevo',
+  }),
   asyncHandler(async (req, res) => {
     const { email } = forgotPasswordSchema.parse(req.body)
     const redirectTo = `${env.frontendUrl.replace(/\/+$/, '')}/reset-password`
@@ -300,7 +346,60 @@ authRouter.post(
 )
 
 authRouter.post(
+  '/resend-confirmation',
+  rateLimit({
+    name: 'resend-confirmation',
+    windowMs: 15 * 60_000,
+    max: 5,
+    key: emailKey,
+    message:
+      'Demasiadas solicitudes de confirmación. Espera unos minutos e inténtalo de nuevo',
+  }),
+  asyncHandler(async (req, res) => {
+    const { email } = forgotPasswordSchema.parse(req.body)
+
+    const { error } = await supabaseAnon.auth.resend({
+      type: 'signup',
+      email,
+      options: {
+        emailRedirectTo: `${env.frontendUrl.replace(/\/+$/, '')}/login`,
+      },
+    })
+
+    if (error) {
+      const code = error.code ?? ''
+      const message = error.message.toLowerCase()
+
+      if (
+        code === 'over_request_rate_limit' ||
+        code === 'over_email_send_rate_limit' ||
+        error.status === 429
+      ) {
+        throw new ApiError(
+          429,
+          'Demasiadas solicitudes de confirmación. Espera unos minutos e inténtalo de nuevo',
+        )
+      }
+
+      console.error('[auth/resend-confirmation]', error.message)
+    }
+
+    res.json({
+      message:
+        'Si tu cuenta está pendiente de confirmación, recibirás un nuevo enlace en tu correo',
+    })
+  }),
+)
+
+authRouter.post(
   '/reset-password',
+  rateLimit({
+    name: 'reset-password',
+    windowMs: 15 * 60_000,
+    max: 10,
+    message:
+      'Demasiados intentos de restablecimiento. Espera unos minutos e inténtalo de nuevo',
+  }),
   asyncHandler(async (req, res) => {
     const { accessToken, refreshToken, password } = resetPasswordSchema.parse(req.body)
     const client = createSupabaseAuthClient()

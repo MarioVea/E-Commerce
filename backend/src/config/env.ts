@@ -17,6 +17,9 @@ export const env = {
   supabaseServiceRoleKey: optional('SUPABASE_SERVICE_ROLE_KEY'),
   supabaseProjectId: optional('SUPABASE_PROJECT_ID'),
   adminBootstrapSecret: optional('ADMIN_BOOTSTRAP_SECRET'),
+  /** Requires the customer to confirm their email before the first login. */
+  requireEmailConfirmation:
+    (process.env.REQUIRE_EMAIL_CONFIRMATION ?? '').trim().toLowerCase() === 'true',
   frontendUrl: optional('FRONTEND_URL') || corsOrigin[0] || 'http://localhost:5152',
   corsOrigin,
 }
