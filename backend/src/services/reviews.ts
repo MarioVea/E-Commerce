@@ -55,6 +55,32 @@ export async function getReviewSummary(productId: number): Promise<ReviewSummary
   }
 }
 
+export async function getReviewSummaries(
+  productIds: number[],
+): Promise<Map<number, ReviewSummary>> {
+  const summaries = new Map<number, ReviewSummary>()
+
+  if (productIds.length === 0) return summaries
+
+  const { data, error } = await supabaseAdmin
+    .from('vw_producto_popularidad')
+    .select('id_producto, calificacion_promedio, total_resenas')
+    .in('id_producto', productIds)
+
+  if (error) {
+    throw new ApiError(500, 'No se pudieron consultar las calificaciones de los productos')
+  }
+
+  for (const row of data ?? []) {
+    summaries.set(Number(row.id_producto), {
+      calificacion_promedio: Number(row.calificacion_promedio ?? 0),
+      total_resenas: Number(row.total_resenas ?? 0),
+    })
+  }
+
+  return summaries
+}
+
 export async function listProductReviews(
   productId: number,
 ): Promise<ProductReviewsResponse> {

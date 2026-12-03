@@ -3,7 +3,7 @@ import { ApiError } from '../utils/http'
 import type { Producto, ProductResponse } from '../types/domain'
 import { getIdByValue, lookups } from './lookups'
 import { getOrCreateDemoProvider } from './inventory'
-import { getReviewSummary } from './reviews'
+import { getReviewSummary, getReviewSummaries } from './reviews'
 import type { ProductOrder } from '../validators/products'
 
 const PRODUCT_SELECT = `
@@ -294,14 +294,22 @@ export async function listProducts(
     .map((product) => shapeProduct(product, params.includeCost ?? false))
     .filter((product) => matchesProductFilters(product, params))
 
+  const summaries = await getReviewSummaries(
+    filtered.map((product) => product.id_producto),
+  )
+  const withReviews = filtered.map((product) => ({
+    ...product,
+    ...summaries.get(product.id_producto),
+  }))
+
   if (!params.orden) {
-    return filtered
+    return withReviews
   }
 
   const popularity =
     params.orden === 'popularidad' ? await getPopularityMap() : undefined
 
-  return sortProducts(filtered, params.orden, popularity)
+  return sortProducts(withReviews, params.orden, popularity)
 }
 
 /**
@@ -365,9 +373,17 @@ export async function getProductsByIds(
   const { data, error } = await query
   if (error) throw new ApiError(500, error.message)
 
-  return ((data ?? []) as unknown as Producto[]).map((product) =>
+  const products = ((data ?? []) as unknown as Producto[]).map((product) =>
     shapeProduct(product, includeCost),
   )
+  const summaries = await getReviewSummaries(
+    products.map((product) => product.id_producto),
+  )
+
+  return products.map((product) => ({
+    ...product,
+    ...summaries.get(product.id_producto),
+  }))
 }
 
 export interface CreateProductInput {
