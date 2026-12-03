@@ -77,6 +77,16 @@ export default function App() {
           }
         />
 
+        {/* Redirecciones de rutas antiguas */}
+        <Route
+          path="profile"
+          element={<Navigate to="/account/profile" replace />}
+        />
+        <Route
+          path="orders"
+          element={<Navigate to="/account/orders" replace />}
+        />
+
         {/* Cuenta */}
         <Route path="account">
           <Route index element={<Navigate to="/account/profile" replace />} />
