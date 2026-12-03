@@ -13,7 +13,7 @@ import {
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import type { Address, ShippingMethod } from '../types'
+import type { Address, PaymentMethod, ShippingMethod } from '../types'
 import { cn } from '../utils/cn'
 import {
   Badge,
@@ -31,6 +31,7 @@ import {
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import {
   AddressStep,
+  PaymentStep,
   ShippingStep,
   formatAddressSummary,
   formatEstimatedDays,
@@ -83,6 +84,8 @@ export default function Checkout() {
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null)
   const [selectedShipping, setSelectedShipping] =
     useState<ShippingMethod | null>(null)
+  const [selectedPayment, setSelectedPayment] =
+    useState<PaymentMethod | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -96,6 +99,10 @@ export default function Checkout() {
     }
     if (currentStep === 1 && !selectedShipping) {
       setError('Selecciona un método de envío para continuar.')
+      return
+    }
+    if (currentStep === 2 && !selectedPayment) {
+      setError('Selecciona un método de pago para continuar.')
       return
     }
 
@@ -135,6 +142,12 @@ export default function Checkout() {
       return
     }
 
+    if (!selectedPayment) {
+      setCurrentStep(2)
+      setError('Selecciona un método de pago antes de confirmar tu compra.')
+      return
+    }
+
     setError('')
     setLoading(true)
 
@@ -146,6 +159,7 @@ export default function Checkout() {
         })),
         id_direccion_envio: selectedAddress.id_direccion,
         id_metodo_envio: selectedShipping.id_metodo_envio,
+        id_metodo_pago: selectedPayment.id_metodo_pago,
       })
       clear()
       toast.success(
@@ -254,15 +268,11 @@ export default function Checkout() {
               )}
 
               {currentStep === 2 && (
-                <div className="space-y-3 rounded-control border border-line bg-sand/30 p-4">
-                  <p className="text-sm font-semibold text-ink">
-                    Método de pago
-                  </p>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    En este paso elegirás la forma de pago disponible para
-                    completar tu compra.
-                  </p>
-                </div>
+                <PaymentStep
+                  selectedMethodId={selectedPayment?.id_metodo_pago ?? null}
+                  onSelectMethod={setSelectedPayment}
+                  onStepErrorClear={() => setError('')}
+                />
               )}
 
               {currentStep === 3 && (
@@ -317,6 +327,31 @@ export default function Checkout() {
                       <p className="mt-0.5 text-xs text-ink-muted">
                         {formatEstimatedDays(selectedShipping.dias_estimados)}
                       </p>
+                    </div>
+                  )}
+
+                  {selectedPayment && (
+                    <div className="rounded-control border border-line bg-sand/30 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                          Método de pago
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(2)}
+                          className="text-xs font-medium text-primary-dark underline underline-offset-4 hover:text-primary dark:text-primary"
+                        >
+                          Cambiar
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold text-ink">
+                        {selectedPayment.nombre}
+                      </p>
+                      {selectedPayment.descripcion && (
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {selectedPayment.descripcion}
+                        </p>
+                      )}
                     </div>
                   )}
 

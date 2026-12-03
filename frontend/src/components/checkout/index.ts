@@ -8,3 +8,4 @@ export {
   formatEstimatedDays,
   type ShippingStepProps,
 } from './ShippingStep'
+export { PaymentStep, type PaymentStepProps } from './PaymentStep'

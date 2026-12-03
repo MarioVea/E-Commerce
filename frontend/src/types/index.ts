@@ -334,3 +334,10 @@ export interface ShippingMethod {
   dias_estimados: number | null
   activo: boolean
 }
+
+export interface PaymentMethod {
+  id_metodo_pago: number
+  nombre: string
+  descripcion: string | null
+  activo: boolean
+}
