@@ -49,11 +49,19 @@ export interface Product {
   nombre_producto: string
   descripcion_producto: string | null
   imagen_url: string | null
+  galeria: string[]
   activo: boolean
   tipo: string | null
   id_tipo: number
+  marca: string | null
+  id_marca: number | null
   precio: number
+  precio_min: number
+  precio_max: number
   stock: number
+  disponible: boolean
+  calificacion_promedio: number
+  total_resenas: number
   variantes: ProductVariant[]
 }
 
