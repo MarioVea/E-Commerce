@@ -31,3 +31,11 @@ export {
 } from './Price'
 export { Rating, type RatingProps, type RatingSize } from './Rating'
 export { Avatar, type AvatarProps, type AvatarSize } from './Avatar'
+export { Modal, type ModalProps, type ModalSize } from './Modal'
+export {
+  Drawer,
+  type DrawerProps,
+  type DrawerSide,
+  type DrawerSize,
+} from './Drawer'
+export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog'
