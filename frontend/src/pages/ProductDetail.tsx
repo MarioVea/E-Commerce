@@ -23,7 +23,8 @@ export default function ProductDetail() {
   const { addItem } = useCart()
   const toast = useToast()
 
-  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null)
+  const [selectedColorId, setSelectedColorId] = useState<number | null>(null)
+  const [selectedTallaId, setSelectedTallaId] = useState<number | null>(null)
   const [cantidad, setCantidad] = useState(1)
   const [message, setMessage] = useState('')
   const [activeImage, setActiveImage] = useState<string | null>(null)
@@ -53,16 +54,71 @@ export default function ProductDetail() {
   }, [images])
 
   useEffect(() => {
-    if (data && data.variantes.length > 0 && selectedVariantId === null) {
-      const firstAvailable = data.variantes.find(
-        (variant) => variant.disponible && variant.stock > 0,
+    if (!data || data.variantes.length === 0) return
+
+    const currentCombinationExists =
+      selectedColorId !== null &&
+      selectedTallaId !== null &&
+      data.variantes.some(
+        (item) =>
+          item.id_color === selectedColorId && item.id_talla === selectedTallaId,
       )
-      setSelectedVariantId(
-        firstAvailable?.id_producto_color ??
-          data.variantes[0].id_producto_color,
-      )
+
+    if (currentCombinationExists) return
+
+    const firstAvailable =
+      data.variantes.find((item) => item.disponible && item.stock > 0) ??
+      data.variantes[0]
+
+    setSelectedColorId(firstAvailable.id_color)
+    setSelectedTallaId(firstAvailable.id_talla)
+    setCantidad(1)
+  }, [data, selectedColorId, selectedTallaId])
+
+  const colors = useMemo(() => {
+    if (!data) return []
+
+    const unique = new Map<number, string>()
+    for (const item of data.variantes) {
+      if (!unique.has(item.id_color)) {
+        unique.set(item.id_color, item.color ?? 'Color')
+      }
     }
-  }, [data, selectedVariantId])
+
+    return Array.from(unique, ([id, label]) => ({ id, label }))
+  }, [data])
+
+  const tallas = useMemo(() => {
+    if (!data) return []
+
+    const unique = new Map<number, string>()
+    for (const item of data.variantes) {
+      if (!unique.has(item.id_talla)) {
+        unique.set(item.id_talla, item.talla ?? 'Única')
+      }
+    }
+
+    return Array.from(unique, ([id, label]) => ({ id, label }))
+  }, [data])
+
+  const variant = useMemo(() => {
+    if (!data || selectedColorId === null || selectedTallaId === null) {
+      return null
+    }
+
+    return (
+      data.variantes.find(
+        (item) =>
+          item.id_color === selectedColorId && item.id_talla === selectedTallaId,
+      ) ?? null
+    )
+  }, [data, selectedColorId, selectedTallaId])
+
+  useEffect(() => {
+    if (!variant) return
+    const max = Math.max(1, variant.stock)
+    setCantidad((current) => Math.min(Math.max(1, current), max))
+  }, [variant])
 
   if (isLoading) {
     return (
@@ -102,11 +158,36 @@ export default function ProductDetail() {
     )
   }
 
-  const variant = data.variantes.find(
-    (item) => item.id_producto_color === selectedVariantId,
-  )
   const hasReviews = data.total_resenas > 0
   const hasStock = Boolean(variant && variant.stock > 0 && variant.disponible)
+
+  function handleColorSelect(colorId: number): void {
+    if (!data) return
+
+    const sameTalla = data.variantes.find(
+      (item) =>
+        item.id_color === colorId &&
+        item.id_talla === selectedTallaId &&
+        item.disponible &&
+        item.stock > 0,
+    )
+    const firstAvailable =
+      data.variantes.find(
+        (item) =>
+          item.id_color === colorId && item.disponible && item.stock > 0,
+      ) ?? data.variantes.find((item) => item.id_color === colorId)
+
+    setSelectedColorId(colorId)
+    setSelectedTallaId(sameTalla?.id_talla ?? firstAvailable?.id_talla ?? null)
+    setCantidad(1)
+    setMessage('')
+  }
+
+  function handleTallaSelect(tallaId: number): void {
+    setSelectedTallaId(tallaId)
+    setCantidad(1)
+    setMessage('')
+  }
 
   function handleAdd() {
     if (!data || !variant) {
@@ -268,44 +349,141 @@ export default function ProductDetail() {
 
           {/* Variantes */}
           {data.variantes.length > 0 ? (
-            <div className="mt-7">
-              <p className="text-sm font-semibold text-ink">
-                Elige color y talla
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {data.variantes.map((item) => {
-                  const isSelected =
-                    item.id_producto_color === selectedVariantId
-                  const isUnavailable = item.stock <= 0 || !item.disponible
+            <div className="mt-7 space-y-6">
+              <fieldset>
+                <legend className="text-sm font-semibold text-ink">
+                  Color
+                  {selectedColorId !== null && (
+                    <span className="ml-1.5 font-normal text-ink-muted">
+                      ·{' '}
+                      {
+                        colors.find((color) => color.id === selectedColorId)
+                          ?.label
+                      }
+                    </span>
+                  )}
+                </legend>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {colors.map((color) => {
+                    const isSelected = color.id === selectedColorId
+                    const isAvailable = data.variantes.some(
+                      (item) =>
+                        item.id_color === color.id &&
+                        item.disponible &&
+                        item.stock > 0,
+                    )
 
-                  return (
-                    <button
-                      key={item.id_producto_color}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVariantId(item.id_producto_color)
-                        setMessage('')
-                      }}
-                      aria-pressed={isSelected}
-                      className={cn(
-                        'rounded-control border px-4 py-2.5 text-sm font-medium transition-colors',
-                        isSelected
-                          ? 'border-primary bg-primary/10 text-primary-dark dark:text-primary'
-                          : 'border-line bg-cream text-ink hover:border-primary/50',
-                        isUnavailable && 'opacity-50',
-                      )}
-                    >
-                      {item.color ?? 'Color'} / {item.talla ?? 'Única'}
-                      {isUnavailable ? ' · Agotado' : ''}
-                    </button>
-                  )
-                })}
+                    return (
+                      <button
+                        key={color.id}
+                        type="button"
+                        onClick={() => handleColorSelect(color.id)}
+                        disabled={!isAvailable}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          'rounded-control border px-4 py-2.5 text-sm font-medium transition-colors',
+                          isSelected
+                            ? 'border-primary bg-primary/10 text-primary-dark dark:text-primary'
+                            : 'border-line bg-cream text-ink hover:border-primary/50',
+                          !isAvailable &&
+                            'cursor-not-allowed line-through opacity-50 hover:border-line',
+                        )}
+                      >
+                        {color.label}
+                        {!isAvailable ? ' · Agotado' : ''}
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="text-sm font-semibold text-ink">
+                  Talla
+                  {selectedTallaId !== null && (
+                    <span className="ml-1.5 font-normal text-ink-muted">
+                      ·{' '}
+                      {
+                        tallas.find((talla) => talla.id === selectedTallaId)
+                          ?.label
+                      }
+                    </span>
+                  )}
+                </legend>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {tallas.map((talla) => {
+                    const matching = data.variantes.find(
+                      (item) =>
+                        item.id_color === selectedColorId &&
+                        item.id_talla === talla.id,
+                    )
+                    const exists = Boolean(matching)
+                    const isAvailable = Boolean(
+                      matching && matching.disponible && matching.stock > 0,
+                    )
+                    const isSelected = talla.id === selectedTallaId
+
+                    return (
+                      <button
+                        key={talla.id}
+                        type="button"
+                        onClick={() => handleTallaSelect(talla.id)}
+                        disabled={!isAvailable}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          'min-w-[3.25rem] rounded-control border px-3.5 py-2.5 text-sm font-medium transition-colors',
+                          isSelected
+                            ? 'border-primary bg-primary/10 text-primary-dark dark:text-primary'
+                            : 'border-line bg-cream text-ink hover:border-primary/50',
+                          !isAvailable &&
+                            'cursor-not-allowed opacity-50 hover:border-line',
+                        )}
+                        title={
+                          !exists
+                            ? 'Esta talla no existe para el color seleccionado'
+                            : !isAvailable
+                              ? 'Talla agotada para el color seleccionado'
+                              : undefined
+                        }
+                      >
+                        {talla.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
+
+              <div
+                aria-live="polite"
+                className="rounded-control border border-line bg-sand/50 px-4 py-3 text-sm"
+              >
+                {variant ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-ink-muted">
+                      Combinación seleccionada:{' '}
+                      <span className="font-medium text-ink">
+                        {variant.color ?? 'Color'} /{' '}
+                        {variant.talla ?? 'Única'}
+                      </span>
+                    </span>
+                    {hasStock ? (
+                      <span className="font-medium text-success">
+                        {variant.stock}{' '}
+                        {variant.stock === 1
+                          ? 'unidad disponible'
+                          : 'unidades disponibles'}
+                      </span>
+                    ) : (
+                      <span className="font-medium text-danger">Agotado</span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-danger">
+                    Esa combinación no está disponible. Elige otro color o
+                    talla.
+                  </span>
+                )}
               </div>
-              {variant && (
-                <p className="mt-3 text-sm text-ink-muted">
-                  Stock de esta variante: {variant.stock}
-                </p>
-              )}
             </div>
           ) : (
             <p className="mt-6 text-sm text-danger">
@@ -322,17 +500,55 @@ export default function ProductDetail() {
               >
                 Cantidad
               </label>
-              <input
-                id="producto-cantidad"
-                type="number"
-                min={1}
-                max={variant?.stock ?? 1}
-                value={cantidad}
-                onChange={(event) =>
-                  setCantidad(Math.max(1, Number(event.target.value)))
-                }
-                className="mt-1.5 h-10 w-24 rounded-control border border-line bg-cream px-3 text-sm text-ink focus:border-primary focus:outline-none focus:shadow-focus"
-              />
+              <div className="mt-1.5 inline-flex items-stretch overflow-hidden rounded-control border border-line bg-cream">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCantidad((current) => Math.max(1, current - 1))
+                  }
+                  disabled={!hasStock || cantidad <= 1}
+                  aria-label="Disminuir cantidad"
+                  className="inline-flex h-10 w-10 items-center justify-center text-lg font-semibold text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  −
+                </button>
+                <input
+                  id="producto-cantidad"
+                  type="number"
+                  min={1}
+                  max={hasStock ? variant?.stock ?? 1 : 1}
+                  value={cantidad}
+                  disabled={!hasStock}
+                  onChange={(event) => {
+                    const next = Number(event.target.value)
+                    const max = Math.max(1, variant?.stock ?? 1)
+                    setCantidad(
+                      Number.isFinite(next)
+                        ? Math.min(Math.max(1, Math.trunc(next)), max)
+                        : 1,
+                    )
+                  }}
+                  className="h-10 w-14 border-x border-line bg-cream text-center text-sm text-ink focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCantidad((current) =>
+                      Math.min(
+                        current + 1,
+                        Math.max(1, variant?.stock ?? 1),
+                      ),
+                    )
+                  }
+                  disabled={
+                    !hasStock || cantidad >= Math.max(1, variant?.stock ?? 1)
+                  }
+                  aria-label="Aumentar cantidad"
+                  className="inline-flex h-10 w-10 items-center justify-center text-lg font-semibold text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
             </div>
 
             <Button
