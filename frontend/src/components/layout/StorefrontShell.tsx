@@ -17,6 +17,7 @@ import { useCart } from '../../context/CartContext'
 import { useTheme } from '../../context/ThemeContext'
 import { cn } from '../../utils/cn'
 import { Avatar, Button, Drawer, IconButton, Input } from '../ui'
+import { CartDrawer } from '../cart'
 import { Footer } from './Footer'
 
 export interface StorefrontShellProps {
@@ -49,6 +50,15 @@ export function StorefrontShell({
 
   const [searchTerm, setSearchTerm] = useState(activeQuery)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false)
+
+  function handleOpenCart() {
+    if (onOpenCart) {
+      onOpenCart()
+      return
+    }
+    setCartDrawerOpen(true)
+  }
 
   useEffect(() => {
     setSearchTerm(activeQuery)
@@ -225,36 +235,20 @@ export function StorefrontShell({
                 </div>
               )}
 
-              {onOpenCart ? (
-                <button
-                  type="button"
-                  onClick={onOpenCart}
-                  aria-label={`Abrir carrito (${count} artículos)`}
-                  className="relative inline-flex h-10 items-center gap-2 rounded-control border border-line bg-cream px-3 text-sm font-medium text-ink shadow-soft transition-colors hover:bg-sand"
-                >
-                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">Carrito</span>
-                  {count > 0 && (
-                    <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-pill bg-primary px-1.5 text-xs font-bold text-cream tabular-nums">
-                      {count}
-                    </span>
-                  )}
-                </button>
-              ) : (
-                <Link
-                  to="/cart"
-                  aria-label={`Ir al carrito (${count} artículos)`}
-                  className="relative inline-flex h-10 items-center gap-2 rounded-control border border-line bg-cream px-3 text-sm font-medium text-ink shadow-soft transition-colors hover:bg-sand"
-                >
-                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">Carrito</span>
-                  {count > 0 && (
-                    <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-pill bg-primary px-1.5 text-xs font-bold text-cream tabular-nums">
-                      {count}
-                    </span>
-                  )}
-                </Link>
-              )}
+              <button
+                type="button"
+                onClick={handleOpenCart}
+                aria-label={`Abrir carrito (${count} artículos)`}
+                className="relative inline-flex h-10 items-center gap-2 rounded-control border border-line bg-cream px-3 text-sm font-medium text-ink shadow-soft transition-colors hover:bg-sand"
+              >
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Carrito</span>
+                {count > 0 && (
+                  <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-pill bg-primary px-1.5 text-xs font-bold text-cream tabular-nums">
+                    {count}
+                  </span>
+                )}
+              </button>
             </div>
           </div>
 
@@ -282,6 +276,14 @@ export function StorefrontShell({
       <main className="flex-1">{children ?? <Outlet />}</main>
 
       {footer === undefined ? <Footer /> : footer}
+
+      {/* Drawer del carrito */}
+      {!onOpenCart && (
+        <CartDrawer
+          open={cartDrawerOpen}
+          onClose={() => setCartDrawerOpen(false)}
+        />
+      )}
 
       {/* Drawer móvil */}
       <Drawer
