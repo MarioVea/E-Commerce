@@ -87,12 +87,24 @@ export interface ReturnItemInput {
   cantidad: number
 }
 
+export interface ReturnBuildOptions {
+  /** Cantidades ya solicitadas por detalle en devoluciones no rechazadas. */
+  returnedByDetail?: Map<number, number>
+  /**
+   * Proporción del subtotal que el cliente pagó realmente por los productos,
+   * incluyendo descuentos e impuestos y excluyendo el costo de envío.
+   */
+  amountFactor?: number
+}
+
 export function buildReturnItems(
   details: OrderDetailRow[],
   requested: ReturnItemInput[],
+  options: ReturnBuildOptions = {},
 ): Array<{ id_venta_detalle: number; cantidad: number; monto: number }> {
   const detailsById = new Map(details.map((detail) => [detail.id_venta_detalle, detail]))
   const seen = new Set<number>()
+  const amountFactor = options.amountFactor ?? 1
 
   return requested.map((item) => {
     if (seen.has(item.id_venta_detalle)) {
@@ -113,17 +125,35 @@ export function buildReturnItems(
       )
     }
 
-    if (item.cantidad > detail.cantidad) {
+    const alreadyReturned =
+      options.returnedByDetail?.get(item.id_venta_detalle) ?? 0
+    const available = Math.max(0, Number(detail.cantidad) - alreadyReturned)
+
+    if (available <= 0) {
       throw new ApiError(
         400,
-        `No puedes devolver más de ${detail.cantidad} unidades de este producto`,
+        'Ya devolviste todas las unidades disponibles de este producto',
       )
     }
+
+    if (item.cantidad > available) {
+      const unitLabel = available === 1 ? 'unidad' : 'unidades'
+
+      throw new ApiError(
+        400,
+        alreadyReturned > 0
+          ? `No puedes devolver más de ${available} ${unitLabel} de este producto; ya devolviste ${alreadyReturned}`
+          : `No puedes devolver más de ${available} ${unitLabel} de este producto`,
+      )
+    }
+
+    const unitPaid =
+      (Number(detail.subtotal) / Number(detail.cantidad)) * amountFactor
 
     return {
       id_venta_detalle: detail.id_venta_detalle,
       cantidad: item.cantidad,
-      monto: roundMoney(Number(detail.precio) * item.cantidad),
+      monto: roundMoney(unitPaid * item.cantidad),
     }
   })
 }
@@ -190,6 +220,40 @@ async function getReturnById(idSolicitud: number): Promise<SolicitudDevolucion> 
   return shapeReturn(data as unknown as RawReturn)
 }
 
+async function getReturnedQuantities(
+  orderId: number,
+): Promise<Map<number, number>> {
+  const { data, error } = await supabaseAdmin
+    .from('solicitud_devolucion')
+    .select('estado, devolucion_detalle ( id_venta_detalle, cantidad )')
+    .eq('id_venta', orderId)
+    .neq('estado', 'rechazada')
+
+  if (error) {
+    throw new ApiError(
+      500,
+      'No se pudieron consultar las devoluciones anteriores del pedido',
+    )
+  }
+
+  const returned = new Map<number, number>()
+
+  for (const request of (data ?? []) as Array<{
+    estado: string
+    devolucion_detalle?: Array<{ id_venta_detalle: number; cantidad: number }>
+  }>) {
+    for (const detail of request.devolucion_detalle ?? []) {
+      const idDetalle = Number(detail.id_venta_detalle)
+      returned.set(
+        idDetalle,
+        (returned.get(idDetalle) ?? 0) + Number(detail.cantidad),
+      )
+    }
+  }
+
+  return returned
+}
+
 export async function createReturnRequest(
   user: User,
   orderId: number,
@@ -237,9 +301,19 @@ export async function createReturnRequest(
     throw new ApiError(500, 'No se pudo consultar el detalle del pedido')
   }
 
+  const returnedByDetail = await getReturnedQuantities(orderId)
+  const orderSubtotal = Number(order.subtotal ?? 0)
+  const paidForItems = Math.max(
+    0,
+    Number(order.total_venta) - Number(order.costo_envio ?? 0),
+  )
+  const amountFactor =
+    orderSubtotal > 0 ? paidForItems / orderSubtotal : 1
+
   const items = buildReturnItems(
     (detailRows ?? []) as OrderDetailRow[],
     input.items,
+    { returnedByDetail, amountFactor },
   )
   const montoSolicitado = roundMoney(
     items.reduce((sum, item) => sum + item.monto, 0),
