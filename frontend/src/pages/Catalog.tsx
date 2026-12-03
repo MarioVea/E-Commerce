@@ -1,13 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../services/api'
 import type { Product } from '../types'
 
 export default function Catalog() {
+  const { tipo } = useParams<{ tipo?: string }>()
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
-  const [selectedType, setSelectedType] = useState('')
+  const [selectedType, setSelectedType] = useState(tipo ?? '')
+
+  useEffect(() => {
+    setSelectedType(tipo ?? '')
+  }, [tipo])
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['products', query],
