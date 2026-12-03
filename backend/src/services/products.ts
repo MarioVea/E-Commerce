@@ -28,16 +28,23 @@ export function calculateMarginPercentage(
   return Number((((precioVenta - precioCompra) / precioVenta) * 100).toFixed(2))
 }
 
-function shapeProduct(product: Producto): ProductResponse {
+function shapeProduct(
+  product: Producto,
+  includeCost = false,
+): ProductResponse {
   const variantes = (product.producto_color ?? []).map((variant) => ({
     id_producto_color: variant.id_producto_color,
     id_color: variant.id_color,
     id_talla: variant.producto_talla?.id_talla ?? 0,
     color: variant.color?.nombre_color ?? null,
     talla: variant.producto_talla?.talla?.clave_talla ?? null,
-    precio_compra: Number(variant.precio_compra),
+    ...(includeCost
+      ? {
+          precio_compra: Number(variant.precio_compra),
+          margen_ganancia: Number(variant.margen_ganancia),
+        }
+      : {}),
     precio_venta: Number(variant.precio_venta),
-    margen_ganancia: Number(variant.margen_ganancia),
     stock: (variant.inventario ?? []).reduce((sum, row) => sum + Number(row.stock), 0),
     disponible: variant.disponible,
   }))
@@ -86,6 +93,8 @@ export interface ProductListParams {
   disponible?: boolean
   activo?: boolean
   orden?: ProductOrder
+  /** Incluye precio de compra y margen; solo para respuestas administrativas. */
+  includeCost?: boolean
 }
 
 function matchesProductFilters(
@@ -282,7 +291,7 @@ export async function listProducts(
   if (error) throw new ApiError(500, error.message)
 
   const filtered = ((data ?? []) as unknown as Producto[])
-    .map(shapeProduct)
+    .map((product) => shapeProduct(product, params.includeCost ?? false))
     .filter((product) => matchesProductFilters(product, params))
 
   if (!params.orden) {
@@ -315,6 +324,7 @@ export function normalizeSearchTerm(value?: string): string | undefined {
 export async function getProduct(
   id: number,
   includeInactive = false,
+  includeCost = false,
 ): Promise<ProductResponse> {
   let query = supabaseAdmin
     .from('producto')
@@ -330,7 +340,7 @@ export async function getProduct(
   if (error) throw new ApiError(500, error.message)
   if (!data) throw new ApiError(404, 'Producto no encontrado')
 
-  const product = shapeProduct(data as unknown as Producto)
+  const product = shapeProduct(data as unknown as Producto, includeCost)
   const resumen = await getReviewSummary(id)
 
   return { ...product, ...resumen }
@@ -339,6 +349,7 @@ export async function getProduct(
 export async function getProductsByIds(
   ids: number[],
   includeInactive = false,
+  includeCost = false,
 ): Promise<ProductResponse[]> {
   if (ids.length === 0) return []
 
@@ -354,7 +365,9 @@ export async function getProductsByIds(
   const { data, error } = await query
   if (error) throw new ApiError(500, error.message)
 
-  return ((data ?? []) as unknown as Producto[]).map(shapeProduct)
+  return ((data ?? []) as unknown as Producto[]).map((product) =>
+    shapeProduct(product, includeCost),
+  )
 }
 
 export interface CreateProductInput {
@@ -460,7 +473,7 @@ export async function createProduct(input: CreateProductInput): Promise<ProductR
     }
   }
 
-  return getProduct(Number(product.id_producto), true)
+  return getProduct(Number(product.id_producto), true, true)
 }
 
 export interface UpdateVariantInput {
@@ -509,7 +522,7 @@ export async function updateProduct(
     await updateProductVariant(id, input.variante)
   }
 
-  return getProduct(id, true)
+  return getProduct(id, true, true)
 }
 
 async function updateProductVariant(

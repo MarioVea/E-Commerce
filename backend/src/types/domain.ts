@@ -325,9 +325,11 @@ export interface ProductVariantResponse {
   id_talla: number
   color: string | null
   talla: string | null
-  precio_compra: number
+  /** Solo se expone en respuestas administrativas. */
+  precio_compra?: number
   precio_venta: number
-  margen_ganancia: number
+  /** Solo se expone en respuestas administrativas. */
+  margen_ganancia?: number
   stock: number
   disponible: boolean
 }

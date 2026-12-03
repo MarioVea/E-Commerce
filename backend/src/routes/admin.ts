@@ -274,6 +274,7 @@ adminRouter.get(
       activo,
       orden,
       includeInactive: include_inactive === 'true',
+      includeCost: true,
     })
 
     const total = products.length
@@ -290,7 +291,7 @@ adminRouter.get(
 adminRouter.get(
   '/products/:id',
   asyncHandler(async (req, res) => {
-    const product = await getProduct(parseProductId(req.params.id), true)
+    const product = await getProduct(parseProductId(req.params.id), true, true)
     res.json(product)
   }),
 )
