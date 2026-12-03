@@ -12,15 +12,13 @@ import {
 import { api } from '../services/api'
 import type { Product } from '../types'
 import {
-  Badge,
   Card,
   EmptyState,
   ErrorState,
-  Price,
-  Rating,
   Skeleton,
   SkeletonCard,
 } from '../components/ui'
+import { ProductCard } from '../components/products'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import { cn } from '../utils/cn'
 
@@ -87,70 +85,7 @@ function SectionHeading({
 }
 
 function FeaturedProductCard({ product }: { product: Product }) {
-  const hasReviews = product.total_resenas > 0
-
-  return (
-    <Link
-      to={`/product/${product.id_producto}`}
-      className="group block h-full focus-visible:outline-none"
-    >
-      <Card
-        interactive
-        padding="none"
-        className="flex h-full flex-col overflow-hidden"
-      >
-        <div className="relative aspect-[4/5] overflow-hidden bg-sand">
-          {product.imagen_url ? (
-            <img
-              src={product.imagen_url}
-              alt={product.nombre_producto}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 bg-sand/80 text-ink-muted">
-              <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-cream font-display text-lg font-bold text-primary shadow-soft">
-                GS
-              </span>
-              <span className="text-xs font-medium uppercase tracking-wider">
-                Imagen próximamente
-              </span>
-            </div>
-          )}
-
-          <div className="absolute left-3 top-3 flex flex-col gap-1.5">
-            {!product.disponible && <Badge variant="danger">Agotado</Badge>}
-            {product.disponible && hasReviews && (
-              <Badge variant="primary">Favorito</Badge>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-            {product.marca ?? product.tipo ?? 'Gorras Store'}
-          </p>
-          <h3 className="mt-1.5 line-clamp-2 font-display text-base font-semibold leading-snug text-ink transition-colors group-hover:text-primary-dark dark:group-hover:text-primary">
-            {product.nombre_producto}
-          </h3>
-
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-            {hasReviews ? (
-              <Rating
-                value={product.calificacion_promedio}
-                count={product.total_resenas}
-              />
-            ) : (
-              <span className="text-xs font-medium text-ink-muted">
-                Recién llegado
-              </span>
-            )}
-            <Price amount={product.precio} size="sm" />
-          </div>
-        </div>
-      </Card>
-    </Link>
-  )
+  return <ProductCard product={product} />
 }
 
 export default function Home() {

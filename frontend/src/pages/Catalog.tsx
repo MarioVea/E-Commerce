@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../services/api'
+import { ProductCard } from '../components/products'
 import type { Product } from '../types'
 
 export default function Catalog() {
@@ -84,33 +85,7 @@ export default function Catalog() {
 
       <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((product) => (
-          <Link
-            key={product.id_producto}
-            to={`/product/${product.id_producto}`}
-            className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow transition hover:shadow-md"
-          >
-            {product.imagen_url ? (
-              <img
-                src={product.imagen_url}
-                alt={product.nombre_producto}
-                className="h-48 w-full rounded object-cover"
-              />
-            ) : (
-              <div className="flex h-48 items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-4xl">
-                🧢
-              </div>
-            )}
-            <div className="mt-3 flex items-start justify-between gap-2">
-              <h2 className="font-semibold">{product.nombre_producto}</h2>
-              <span className="rounded bg-gray-100 dark:bg-gray-700 px-2 py-1 text-xs text-gray-600 dark:text-gray-300">
-                {product.tipo ?? 'Sin tipo'}
-              </span>
-            </div>
-            <p className="text-indigo-600 dark:text-indigo-400">${product.precio.toFixed(2)}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {product.stock > 0 ? `${product.stock} disponibles` : 'Agotado'}
-            </p>
-          </Link>
+          <ProductCard key={product.id_producto} product={product} />
         ))}
       </div>
 
