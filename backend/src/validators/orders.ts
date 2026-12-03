@@ -48,6 +48,13 @@ export const createOrderSchema = z.object({
     .optional(),
 })
 
+export const quoteOrderSchema = createOrderSchema.pick({
+  items: true,
+  codigo_cupon: true,
+  id_direccion_envio: true,
+  id_metodo_envio: true,
+})
+
 export const couponValidationSchema = z.object({
   codigo: couponCodeSchema,
   items: orderItemsSchema,

@@ -7,9 +7,14 @@ import {
   getOrderForUser,
   getOrderTracking,
   listOrders,
+  quoteOrder,
   returnOrder,
 } from '../services/orders'
-import { createOrderSchema, orderHistoryQuerySchema } from '../validators/orders'
+import {
+  createOrderSchema,
+  orderHistoryQuerySchema,
+  quoteOrderSchema,
+} from '../validators/orders'
 import { createReturnSchema } from '../validators/returns'
 import { createReturnRequest } from '../services/returns'
 
@@ -24,6 +29,24 @@ function parseOrderId(raw: string): number {
 
   return id
 }
+
+ordersRouter.post(
+  '/quote',
+  asyncHandler(async (req, res) => {
+    const {
+      items,
+      codigo_cupon,
+      id_direccion_envio,
+      id_metodo_envio,
+    } = quoteOrderSchema.parse(req.body)
+    const quote = await quoteOrder(req.user!, items, {
+      codigoCupon: codigo_cupon,
+      idDireccionEnvio: id_direccion_envio,
+      idMetodoEnvio: id_metodo_envio,
+    })
+    res.json(quote)
+  }),
+)
 
 ordersRouter.post(
   '/',

@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-36 completados; RF-23 excluido).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-37 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -109,6 +109,10 @@ supabase/migrations/20261201120000_agregar_requisitos_funcionales_faltantes.sql
 - [x] Ajustar `fn_venta_total` para incluir impuestos, envío y descuento.
 - [x] Crear trigger de recálculo del total.
 - [x] Rellenar pedidos existentes con valores por defecto.
+- [x] Resolver impuesto activo por país/región con respaldo al impuesto general.
+- [x] Calcular impuestos sobre el subtotal con descuento aplicado.
+- [x] Incluir impuestos, descuento, envío y total en la confirmación del pedido.
+- [x] Exponer cotización previa del pedido con desglose de totales.
 
 ### RF-38 — Descuento automático de inventario
 
@@ -221,7 +225,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-34** Cupones y promociones: CRUD administrativo de cupones con código normalizado, alcance por producto o categoría, vigencia, mínimo de compra y usos máximos; CRUD de promociones con productos asociados; baja lógica, validaciones y listados con búsqueda, filtro por estado y paginación.
 - [x] **RF-35** Reportes de ventas: resumen con ventas válidas, canceladas, devueltas, ingresos brutos/netos y ticket promedio; reporte por día y por estado; productos más vendidos con unidades, ingresos y pedidos; filtros por rango de fechas y estado.
 - [x] **RF-36** Administración de usuarios y roles: listado con rol, estado activo, búsqueda y filtros por tipo y estado, paginación; alta y edición de usuarios con rol y estado, validación de IDs y protección para no quitarte el rol, no desactivar tu cuenta y no dejar el sistema sin administradores activos.
-- [ ] **RF-37** Cálculo de totales, impuestos y envío.
+- [x] **RF-37** Cálculo de totales, impuestos y envío: cotización previa del pedido con subtotal, descuento, base de impuesto, IVA resuelto por país/región, costo de envío y total; cálculo aplicado al crear pedidos y desglose incluido en la confirmación.
 - [ ] **RF-38** Descuento automático de inventario.
 
 ---

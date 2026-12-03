@@ -14,6 +14,7 @@ import { lookups } from './lookups'
 import { applyCoupon, findCouponByCode } from './coupons'
 import { getPaymentMethod } from './payments'
 import { getShippingMethod } from './shipping'
+import { calculateTax, resolveTaxRate } from './taxes'
 
 const ORDER_SELECT = `
   id_venta, id_estado_venta, id_usuario, total_venta,
@@ -420,6 +421,126 @@ async function resolveShippingAddress(
   return (data as Direccion | null) ?? null
 }
 
+export interface OrderQuote {
+  items: Array<{
+    id_producto: number
+    id_producto_color: number
+    cantidad: number
+    precio: number
+    subtotal: number
+  }>
+  subtotal: number
+  descuento: number
+  base_impuesto: number
+  impuesto: {
+    id_impuesto: number
+    nombre: string
+    tasa: number
+    monto: number
+  } | null
+  costo_envio: number
+  total: number
+  cupon: {
+    codigo: string
+    descripcion: string | null
+    tipo_descuento: string
+    valor: number
+  } | null
+  metodo_envio: {
+    id_metodo_envio: number
+    nombre: string
+    dias_estimados: number | null
+  } | null
+  direccion: {
+    id_direccion: number
+    destinatario: string
+    direccion: string
+    ciudad: string
+    provincia: string | null
+    codigo_postal: string
+    pais: string
+  } | null
+}
+
+export async function quoteOrder(
+  user: User,
+  items: OrderItemInput[],
+  options: CreateOrderOptions = {},
+): Promise<OrderQuote> {
+  const priced = await priceCart(items)
+  const profile = await getOrCreateProfile(user)
+  const address = await resolveShippingAddress(
+    profile.id_usuario,
+    options.idDireccionEnvio,
+  )
+
+  const coupon = options.codigoCupon
+    ? await findCouponByCode(options.codigoCupon)
+    : null
+  const application = coupon ? applyCoupon(coupon, priced.items) : null
+  const shippingMethod = options.idMetodoEnvio
+    ? await getShippingMethod(options.idMetodoEnvio)
+    : null
+  const shippingCost = shippingMethod?.costo ?? 0
+
+  const taxRate = await resolveTaxRate(address?.pais, address?.provincia)
+  const subtotalConDescuento = roundMoney(
+    Math.max(0, priced.subtotal - (application?.descuento ?? 0)),
+  )
+  const impuestos = calculateTax(subtotalConDescuento, taxRate?.tasa ?? 0)
+  const total = roundMoney(subtotalConDescuento + impuestos + shippingCost)
+  const snapshot = buildShippingSnapshot(address)
+
+  return {
+    items: priced.items.map((item) => ({
+      id_producto: item.id_producto,
+      id_producto_color: item.id_producto_color,
+      cantidad: item.cantidad,
+      precio: item.precio,
+      subtotal: item.subtotal,
+    })),
+    subtotal: priced.subtotal,
+    descuento: application?.descuento ?? 0,
+    base_impuesto: subtotalConDescuento,
+    impuesto: taxRate
+      ? {
+          id_impuesto: taxRate.id_impuesto,
+          nombre: taxRate.nombre,
+          tasa: taxRate.tasa,
+          monto: impuestos,
+        }
+      : null,
+    costo_envio: shippingCost,
+    total,
+    cupon: application
+      ? {
+          codigo: application.cupon.codigo,
+          descripcion: application.cupon.descripcion,
+          tipo_descuento: application.cupon.tipo_descuento,
+          valor: application.cupon.valor,
+        }
+      : null,
+    metodo_envio: shippingMethod
+      ? {
+          id_metodo_envio: shippingMethod.id_metodo_envio,
+          nombre: shippingMethod.nombre,
+          dias_estimados: shippingMethod.dias_estimados,
+        }
+      : null,
+    direccion: address
+      ? {
+          id_direccion: address.id_direccion,
+          destinatario: address.destinatario,
+          direccion: snapshot.envio_direccion ?? '',
+          ciudad: address.ciudad,
+          provincia: address.provincia,
+          codigo_postal: address.codigo_postal,
+          pais: address.pais,
+        }
+      : null,
+  }
+}
+
 export async function createOrder(
   user: User,
   items: OrderItemInput[],
@@ -445,7 +566,12 @@ export async function createOrder(
   const paymentMethod = options.idMetodoPago
     ? await getPaymentMethod(options.idMetodoPago)
     : null
-  const total = roundMoney((application?.total ?? priced.subtotal) + shippingCost)
+  const taxRate = await resolveTaxRate(address?.pais, address?.provincia)
+  const subtotalConDescuento = roundMoney(
+    Math.max(0, priced.subtotal - (application?.descuento ?? 0)),
+  )
+  const impuestos = calculateTax(subtotalConDescuento, taxRate?.tasa ?? 0)
+  const total = roundMoney(subtotalConDescuento + impuestos + shippingCost)
 
   const { data: sale, error: saleError } = await supabaseAdmin
     .from('venta')
@@ -453,6 +579,7 @@ export async function createOrder(
       id_estado_venta: estadoPendiente,
       id_usuario: profile.id_usuario,
       subtotal: priced.subtotal,
+      impuestos,
       descuento: application?.descuento ?? 0,
       costo_envio: shippingCost,
       total_venta: total,
