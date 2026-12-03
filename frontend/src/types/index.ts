@@ -90,6 +90,7 @@ export interface OrderDetail {
 
 export interface Order {
   id_venta: number
+  numero_pedido?: string
   id_estado_venta: number
   id_usuario: number
   total_venta: number
