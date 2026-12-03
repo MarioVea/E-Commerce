@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import {
+  AccountLayout,
   AdminShell,
   CheckoutShell,
   StorefrontShell,
@@ -70,89 +71,72 @@ export default function App() {
         />
 
         {/* Cuenta */}
-        <Route path="account">
+        <Route
+          path="account"
+          element={
+            <ProtectedRoute>
+              <AccountLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="/account/profile" replace />} />
-          <Route
-            path="profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="profile" element={<Profile />} />
           <Route
             path="addresses"
             element={
-              <ProtectedRoute>
-                <PlaceholderPage
-                  title="Mis direcciones"
-                  description="Aquí podrás guardar y administrar tus direcciones de envío."
-                  backTo="/account/profile"
-                  backLabel="Volver a mi perfil"
-                />
-              </ProtectedRoute>
+              <PlaceholderPage
+                title="Mis direcciones"
+                description="Aquí podrás guardar y administrar tus direcciones de envío."
+                backTo="/account/profile"
+                backLabel="Volver a mi perfil"
+              />
             }
           />
           <Route path="orders">
-            <Route
-              index
-              element={
-                <ProtectedRoute>
-                  <Orders />
-                </ProtectedRoute>
-              }
-            />
+            <Route index element={<Orders />} />
             <Route
               path=":id"
               element={
-                <ProtectedRoute>
-                  <PlaceholderPage
-                    title="Detalle del pedido"
-                    description="El rastreo y el detalle completo de cada pedido estarán disponibles muy pronto."
-                    backTo="/account/orders"
-                    backLabel="Volver a mis pedidos"
-                  />
-                </ProtectedRoute>
+                <PlaceholderPage
+                  title="Detalle del pedido"
+                  description="El rastreo y el detalle completo de cada pedido estarán disponibles muy pronto."
+                  backTo="/account/orders"
+                  backLabel="Volver a mis pedidos"
+                />
               }
             />
           </Route>
           <Route
             path="returns"
             element={
-              <ProtectedRoute>
-                <PlaceholderPage
-                  title="Devoluciones"
-                  description="Muy pronto podrás solicitar devoluciones y consultar su estado."
-                  backTo="/account/orders"
-                  backLabel="Volver a mis pedidos"
-                />
-              </ProtectedRoute>
+              <PlaceholderPage
+                title="Devoluciones"
+                description="Muy pronto podrás solicitar devoluciones y consultar su estado."
+                backTo="/account/orders"
+                backLabel="Volver a mis pedidos"
+              />
             }
           />
           <Route
             path="wishlist"
             element={
-              <ProtectedRoute>
-                <PlaceholderPage
-                  title="Lista de deseos"
-                  description="Muy pronto podrás guardar tus gorras favoritas y encontrarlas aquí."
-                  backTo="/catalog"
-                  backLabel="Explorar catálogo"
-                />
-              </ProtectedRoute>
+              <PlaceholderPage
+                title="Lista de deseos"
+                description="Muy pronto podrás guardar tus gorras favoritas y encontrarlas aquí."
+                backTo="/catalog"
+                backLabel="Explorar catálogo"
+              />
             }
           />
           <Route
             path="support"
             element={
-              <ProtectedRoute>
-                <PlaceholderPage
-                  title="Mis solicitudes de soporte"
-                  description="Muy pronto podrás consultar tus solicitudes y las respuestas del equipo."
-                  backTo="/support"
-                  backLabel="Ir a soporte"
-                />
-              </ProtectedRoute>
+              <PlaceholderPage
+                title="Mis solicitudes de soporte"
+                description="Muy pronto podrás consultar tus solicitudes y las respuestas del equipo."
+                backTo="/support"
+                backLabel="Ir a soporte"
+              />
             }
           />
         </Route>
