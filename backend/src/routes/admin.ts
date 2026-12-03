@@ -273,7 +273,7 @@ adminRouter.get(
       disponible,
       activo,
       orden,
-      includeInactive: include_inactive === 'true',
+      includeInactive: include_inactive ?? false,
       includeCost: true,
     })
 

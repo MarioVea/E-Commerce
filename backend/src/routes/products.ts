@@ -26,12 +26,18 @@ function parseId(raw: string, message: string): number {
 productsRouter.get(
   '/',
   asyncHandler(async (req, res) => {
+    if ('include_inactive' in req.query) {
+      throw new ApiError(
+        400,
+        'El parámetro include_inactive no está permitido en el catálogo público',
+      )
+    }
+
     const query = productListQuerySchema.parse(req.query)
     const products = await listProducts({
       q: query.q,
       tipo: query.tipo,
       idTipo: query.id_tipo,
-      includeInactive: query.include_inactive === 'true',
       marca: query.marca,
       idMarca: query.id_marca,
       precioMin: query.precio_min,

@@ -58,7 +58,6 @@ const productListBaseSchema = z.object({
       message: 'El criterio de ordenamiento no es válido',
     })
     .optional(),
-  include_inactive: z.enum(['true', 'false']).optional(),
 })
 
 function refinePriceRange(
@@ -84,6 +83,10 @@ export const productListQuerySchema =
 export const adminProductListQuerySchema = productListBaseSchema
   .extend({
     activo: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
+    include_inactive: z
       .enum(['true', 'false'])
       .transform((value) => value === 'true')
       .optional(),
