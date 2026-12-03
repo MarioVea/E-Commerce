@@ -18,10 +18,13 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  Pagination,
   Select,
   SkeletonCard,
 } from '../components/ui'
 import type { Brand, Category, Product } from '../types'
+
+const PAGE_SIZE = 12
 
 function setOptionalParam(
   params: URLSearchParams,
@@ -44,6 +47,8 @@ export default function Catalog() {
 
   const query = (searchParams.get('q') ?? '').trim()
   const order = searchParams.get('orden') ?? ''
+  const parsedPage = Number.parseInt(searchParams.get('page') ?? '1', 10)
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
   const filters: CatalogFiltersValue = {
     tipo: tipo ?? '',
     marca: searchParams.get('marca') ?? '',
@@ -109,22 +114,73 @@ export default function Catalog() {
     filters.disponible ? 'disponible' : '',
   ].filter(Boolean).length
 
+  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const firstItem =
+    products.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const lastItem = Math.min(currentPage * PAGE_SIZE, products.length)
+  const paginatedProducts = products.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  )
+
+  useEffect(() => {
+    if (
+      productsQuery.isLoading ||
+      productsQuery.isError ||
+      products.length === 0 ||
+      page === currentPage
+    ) {
+      return
+    }
+
+    const next = new URLSearchParams(searchParams)
+    if (currentPage > 1) {
+      next.set('page', String(currentPage))
+    } else {
+      next.delete('page')
+    }
+    setSearchParams(next, { replace: true })
+  }, [
+    currentPage,
+    page,
+    products.length,
+    productsQuery.isError,
+    productsQuery.isLoading,
+    searchParams,
+    setSearchParams,
+  ])
+
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     const next = new URLSearchParams(searchParams)
     setOptionalParam(next, 'q', search)
+    next.delete('page')
     setSearchParams(next, { replace: true })
   }
 
   function handleOrderChange(value: string): void {
     const next = new URLSearchParams(searchParams)
     setOptionalParam(next, 'orden', value)
+    next.delete('page')
     setSearchParams(next, { replace: true })
+  }
+
+  function handlePageChange(nextPage: number): void {
+    const next = new URLSearchParams(searchParams)
+    if (nextPage > 1) {
+      next.set('page', String(nextPage))
+    } else {
+      next.delete('page')
+    }
+    setSearchParams(next)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function handleApplyFilters(nextFilters: CatalogFiltersValue): void {
     const next = new URLSearchParams(searchParams)
     next.delete('tipo')
+    next.delete('page')
     setOptionalParam(next, 'marca', nextFilters.marca)
     setOptionalParam(next, 'precio_min', nextFilters.precioMin)
     setOptionalParam(next, 'precio_max', nextFilters.precioMax)
@@ -315,11 +371,25 @@ export default function Catalog() {
             )}
 
           {products.length > 0 && (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map((product) => (
-                <ProductCard key={product.id_producto} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {paginatedProducts.map((product) => (
+                  <ProductCard key={product.id_producto} product={product} />
+                ))}
+              </div>
+
+              <div className="mt-8 flex flex-col items-center gap-3">
+                <Pagination
+                  page={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+                <p className="text-xs text-ink-muted">
+                  Mostrando {firstItem}–{lastItem} de {products.length}{' '}
+                  {products.length === 1 ? 'producto' : 'productos'}
+                </p>
+              </div>
+            </>
           )}
         </div>
       </div>
