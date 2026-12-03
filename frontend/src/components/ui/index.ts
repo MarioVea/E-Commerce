@@ -52,3 +52,11 @@ export {
 } from './Skeleton'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
 export { ErrorState, type ErrorStateProps } from './ErrorState'
+export { Pagination, type PaginationProps } from './Pagination'
+export { Tabs, type TabsProps, type TabItem } from './Tabs'
+export {
+  Breadcrumbs,
+  type BreadcrumbsProps,
+  type BreadcrumbItem,
+} from './Breadcrumbs'
+export { Stepper, type StepperProps, type StepItem } from './Stepper'
