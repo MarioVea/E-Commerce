@@ -19,6 +19,7 @@ import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
 import ReturnRequest from './pages/ReturnRequest'
 import Returns from './pages/Returns'
+import AccountSupport from './pages/AccountSupport'
 import Support from './pages/Support'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
@@ -99,17 +100,7 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="support"
-            element={
-              <PlaceholderPage
-                title="Mis solicitudes de soporte"
-                description="Muy pronto podrás consultar tus solicitudes y las respuestas del equipo."
-                backTo="/support"
-                backLabel="Ir a soporte"
-              />
-            }
-          />
+          <Route path="support" element={<AccountSupport />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />
