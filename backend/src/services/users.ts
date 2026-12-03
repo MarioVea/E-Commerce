@@ -633,6 +633,15 @@ export async function updateAdminUser(
 
   let authId = (existing.auth_id as string | null) ?? null
   let resolvedEmail: string | null = null
+  let previousAuth:
+    | {
+        email?: string
+        app_metadata: Record<string, unknown>
+        user_metadata: Record<string, unknown>
+        ban_duration: string
+      }
+    | null = null
+  let createdAuthId: string | null = null
 
   if (authId) {
     const { data: authData, error: authError } =
@@ -645,6 +654,17 @@ export async function updateAdminUser(
         400,
         'No se pudo consultar la cuenta del usuario',
       )
+    }
+
+    const bannedUntil = authData.user.banned_until
+      ? new Date(authData.user.banned_until).getTime()
+      : 0
+
+    previousAuth = {
+      email: authData.user.email ?? undefined,
+      app_metadata: authData.user.app_metadata ?? {},
+      user_metadata: authData.user.user_metadata ?? {},
+      ban_duration: bannedUntil > Date.now() ? '876000h' : 'none',
     }
 
     const patch: {
@@ -700,6 +720,7 @@ export async function updateAdminUser(
       )
     }
     authId = data.user.id
+    createdAuthId = data.user.id
     resolvedEmail = data.user.email ?? null
   }
 
@@ -720,6 +741,21 @@ export async function updateAdminUser(
     .single()
 
   if (profileError) {
+    // Keep Supabase Auth and the profile in sync if the profile write fails.
+    if (createdAuthId) {
+      const { error: rollbackError } =
+        await supabaseAdmin.auth.admin.deleteUser(createdAuthId)
+      if (rollbackError) {
+        console.error('[users.updateAdmin.rollback.delete]', rollbackError)
+      }
+    } else if (previousAuth && authId) {
+      const { error: rollbackError } =
+        await supabaseAdmin.auth.admin.updateUserById(authId, previousAuth)
+      if (rollbackError) {
+        console.error('[users.updateAdmin.rollback.auth]', rollbackError)
+      }
+    }
+
     throw safeApiError(
       'users.updateAdmin.profile',
       profileError,
