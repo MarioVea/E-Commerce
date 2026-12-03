@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { MapPin, Phone, Plus } from 'lucide-react'
+import { MapPin, Pencil, Phone, Plus } from 'lucide-react'
 import { api } from '../services/api'
 import type { Address } from '../types'
 import { cn } from '../utils/cn'
@@ -61,6 +61,16 @@ function AddressCard({ address }: { address: Address }) {
           {address.referencia}
         </p>
       )}
+
+      <div className="mt-auto flex items-center justify-end border-t border-line pt-4">
+        <Link
+          to={`/account/addresses/${address.id_direccion}/edit`}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-dark underline-offset-4 transition-colors hover:text-primary hover:underline dark:text-primary"
+        >
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+          Editar
+        </Link>
+      </div>
     </Card>
   )
 }

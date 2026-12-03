@@ -18,6 +18,7 @@ import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
+import AddressForm from './pages/AddressForm'
 import NotFound from './pages/NotFound'
 import PlaceholderPage from './pages/PlaceholderPage'
 import AdminDashboard from './pages/admin/AdminDashboard'
@@ -83,17 +84,8 @@ export default function App() {
           <Route index element={<Navigate to="/account/profile" replace />} />
           <Route path="profile" element={<Profile />} />
           <Route path="addresses" element={<Addresses />} />
-          <Route
-            path="addresses/new"
-            element={
-              <PlaceholderPage
-                title="Nueva dirección"
-                description="El formulario para agregar una dirección estará disponible muy pronto."
-                backTo="/account/addresses"
-                backLabel="Volver a mis direcciones"
-              />
-            }
-          />
+          <Route path="addresses/new" element={<AddressForm />} />
+          <Route path="addresses/:id/edit" element={<AddressForm />} />
           <Route path="orders">
             <Route index element={<Orders />} />
             <Route
