@@ -307,3 +307,21 @@ export interface Address {
   fecha_creacion: string
   fecha_actualizacion: string
 }
+
+export type SupportStatus = 'nuevo' | 'en_revision' | 'respondido' | 'cerrado'
+
+export interface SupportRequest {
+  id_solicitud: number
+  id_usuario: number | null
+  id_venta: number | null
+  nombre_contacto: string
+  correo_contacto: string
+  asunto: string
+  mensaje: string
+  estado: SupportStatus
+  respuesta: string | null
+  fecha_creacion: string
+  fecha_actualizacion: string
+  fecha_respuesta: string | null
+  atendido_por: number | null
+}

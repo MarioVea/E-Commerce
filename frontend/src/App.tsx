@@ -19,6 +19,7 @@ import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
 import ReturnRequest from './pages/ReturnRequest'
 import Returns from './pages/Returns'
+import Support from './pages/Support'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
 import AddressForm from './pages/AddressForm'
@@ -50,15 +51,7 @@ export default function App() {
           }
         />
 
-        <Route
-          path="support"
-          element={
-            <PlaceholderPage
-              title="Soporte"
-              description="El formulario de contacto y las preguntas frecuentes estarán disponibles muy pronto."
-            />
-          }
-        />
+        <Route path="support" element={<Support />} />
 
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
