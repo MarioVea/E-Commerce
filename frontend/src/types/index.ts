@@ -117,6 +117,18 @@ export interface TipoProducto {
   nombre_tipo: string
 }
 
+export interface Category {
+  id_tipo: number
+  nombre_tipo: string
+  total_productos: number
+}
+
+export interface Brand {
+  id_marca: number
+  nombre_marca: string
+  total_productos: number
+}
+
 export interface Color {
   id_color: number
   nombre_color: string

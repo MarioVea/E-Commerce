@@ -1,46 +1,74 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams, useSearchParams } from 'react-router-dom'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import { api } from '../services/api'
 import { ProductCard } from '../components/products'
+import {
+  CatalogFilters,
+  type CatalogFiltersValue,
+} from '../components/catalog'
 import {
   Breadcrumbs,
   Button,
   EmptyState,
   ErrorState,
   Input,
-  Select,
   SkeletonCard,
 } from '../components/ui'
-import type { Product } from '../types'
+import type { Brand, Category, Product } from '../types'
 
-interface Category {
-  id_tipo: number
-  nombre_tipo: string
-  total_productos: number
+function setOptionalParam(
+  params: URLSearchParams,
+  key: string,
+  value: string,
+): void {
+  const trimmed = value.trim()
+
+  if (trimmed) {
+    params.set(key, trimmed)
+  } else {
+    params.delete(key)
+  }
 }
 
 export default function Catalog() {
   const { tipo } = useParams<{ tipo?: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
-  const query = (searchParams.get('q') ?? '').trim()
-  const [search, setSearch] = useState(query)
-  const [selectedType, setSelectedType] = useState(tipo ?? '')
+  const navigate = useNavigate()
 
-  useEffect(() => {
-    setSelectedType(tipo ?? '')
-  }, [tipo])
+  const query = (searchParams.get('q') ?? '').trim()
+  const filters: CatalogFiltersValue = {
+    tipo: tipo ?? '',
+    marca: searchParams.get('marca') ?? '',
+    precioMin: searchParams.get('precio_min') ?? '',
+    precioMax: searchParams.get('precio_max') ?? '',
+    disponible: searchParams.get('disponible') === 'true',
+  }
+
+  const [search, setSearch] = useState(query)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   useEffect(() => {
     setSearch(query)
   }, [query])
 
   const productsQuery = useQuery({
-    queryKey: ['products', query],
+    queryKey: ['products', query, filters.tipo, filters.marca, filters.precioMin, filters.precioMax, filters.disponible],
     queryFn: async () => {
       const res = await api.get<Product[]>('/products', {
-        params: { q: query || undefined },
+        params: {
+          q: query || undefined,
+          tipo: filters.tipo || undefined,
+          marca: filters.marca || undefined,
+          precio_min: filters.precioMin || undefined,
+          precio_max: filters.precioMax || undefined,
+          disponible: filters.disponible ? 'true' : undefined,
+        },
       })
       return res.data
     },
@@ -54,51 +82,78 @@ export default function Catalog() {
     },
   })
 
-  const types = useMemo(() => {
-    if (categoriesQuery.data) {
-      return categoriesQuery.data.map((category) => category.nombre_tipo)
-    }
+  const brandsQuery = useQuery({
+    queryKey: ['catalog-brands'],
+    queryFn: async () => {
+      const res = await api.get<Brand[]>('/brands')
+      return res.data
+    },
+  })
 
-    return Array.from(
-      new Set(
-        (productsQuery.data ?? [])
-          .map((product) => product.tipo)
-          .filter(Boolean) as string[],
-      ),
-    ).sort()
-  }, [categoriesQuery.data, productsQuery.data])
-
-  const visible = useMemo(
-    () =>
-      (productsQuery.data ?? []).filter(
-        (product) => !selectedType || product.tipo === selectedType,
-      ),
-    [productsQuery.data, selectedType],
+  const products = productsQuery.data ?? []
+  const hasFilters = Boolean(
+    query ||
+      filters.tipo ||
+      filters.marca ||
+      filters.precioMin ||
+      filters.precioMax ||
+      filters.disponible,
   )
-
-  const hasFilters = Boolean(query || selectedType)
+  const activeFilterCount = [
+    filters.tipo,
+    filters.marca,
+    filters.precioMin || filters.precioMax,
+    filters.disponible ? 'disponible' : '',
+  ].filter(Boolean).length
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
-    const trimmed = search.trim()
     const next = new URLSearchParams(searchParams)
-
-    if (trimmed) {
-      next.set('q', trimmed)
-    } else {
-      next.delete('q')
-    }
-
+    setOptionalParam(next, 'q', search)
     setSearchParams(next, { replace: true })
   }
 
-  function handleClearFilters(): void {
-    setSearch('')
-    setSelectedType('')
-
+  function handleApplyFilters(nextFilters: CatalogFiltersValue): void {
     const next = new URLSearchParams(searchParams)
-    next.delete('q')
-    setSearchParams(next, { replace: true })
+    next.delete('tipo')
+    setOptionalParam(next, 'marca', nextFilters.marca)
+    setOptionalParam(next, 'precio_min', nextFilters.precioMin)
+    setOptionalParam(next, 'precio_max', nextFilters.precioMax)
+
+    if (nextFilters.disponible) {
+      next.set('disponible', 'true')
+    } else {
+      next.delete('disponible')
+    }
+
+    navigate(
+      {
+        pathname: nextFilters.tipo
+          ? `/catalog/${encodeURIComponent(nextFilters.tipo)}`
+          : '/catalog',
+        search: next.toString(),
+      },
+      { replace: true },
+    )
+    setFiltersOpen(false)
+  }
+
+  function handleClearFilters(): void {
+    const next = new URLSearchParams()
+    if (query) next.set('q', query)
+    navigate(
+      {
+        pathname: '/catalog',
+        search: next.toString(),
+      },
+      { replace: true },
+    )
+    setFiltersOpen(false)
+  }
+
+  function handleResetAll(): void {
+    navigate('/catalog', { replace: true })
+    setFiltersOpen(false)
   }
 
   return (
@@ -106,8 +161,11 @@ export default function Catalog() {
       <Breadcrumbs
         items={[
           { label: 'Inicio', to: '/' },
-          { label: 'Catálogo', to: selectedType ? '/catalog' : undefined },
-          ...(selectedType ? [{ label: selectedType }] : []),
+          {
+            label: 'Catálogo',
+            to: filters.tipo ? '/catalog' : undefined,
+          },
+          ...(filters.tipo ? [{ label: filters.tipo }] : []),
         ]}
       />
 
@@ -117,32 +175,45 @@ export default function Catalog() {
             Catálogo
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">
-            {selectedType || 'Todas las gorras'}
+            {filters.tipo || 'Todas las gorras'}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-            Gorras urbanas y streetwear con stock real. Filtra por categoría o
-            busca tu modelo favorito.
+            Gorras urbanas y streetwear con stock real. Ajusta los filtros para
+            encontrar tu modelo ideal.
           </p>
         </div>
 
-        <p
-          className="rounded-pill border border-line bg-cream px-4 py-2 text-sm font-medium text-ink shadow-soft"
-          aria-live="polite"
-        >
-          {productsQuery.isLoading
-            ? 'Cargando productos…'
-            : `${visible.length} ${
-                visible.length === 1 ? 'resultado' : 'resultados'
-              }`}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p
+            className="rounded-pill border border-line bg-cream px-4 py-2 text-sm font-medium text-ink shadow-soft"
+            aria-live="polite"
+          >
+            {productsQuery.isLoading
+              ? 'Cargando productos…'
+              : `${products.length} ${
+                  products.length === 1 ? 'resultado' : 'resultados'
+                }`}
+          </p>
+
+          <Button
+            variant="secondary"
+            className="lg:hidden"
+            onClick={() => setFiltersOpen((open) => !open)}
+            leftIcon={<SlidersHorizontal className="h-4 w-4" />}
+            aria-expanded={filtersOpen}
+            aria-controls="panel-filtros"
+          >
+            Filtros{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </Button>
+        </div>
       </div>
 
-      {/* Búsqueda y categoría */}
+      {/* Búsqueda */}
       <form
         role="search"
-        aria-label="Buscar y filtrar productos"
+        aria-label="Buscar productos"
         onSubmit={handleSearchSubmit}
-        className="mt-6 grid gap-3 rounded-card border border-line bg-cream p-3 shadow-soft sm:grid-cols-[minmax(0,1fr)_14rem_auto_auto]"
+        className="mt-6 flex flex-col gap-2 rounded-card border border-line bg-cream p-3 shadow-soft sm:flex-row"
       >
         <Input
           type="search"
@@ -152,81 +223,73 @@ export default function Catalog() {
           aria-label="Buscar gorras o marcas"
           leftSlot={<Search className="h-4 w-4" aria-hidden="true" />}
         />
-
-        <Select
-          value={selectedType}
-          onChange={(event) => setSelectedType(event.target.value)}
-          aria-label="Filtrar por categoría"
-        >
-          <option value="">Todas las categorías</option>
-          {types.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </Select>
-
         <Button type="submit" leftIcon={<Search className="h-4 w-4" />}>
           Buscar
         </Button>
-
-        {hasFilters ? (
-          <Button type="button" variant="ghost" onClick={handleClearFilters}>
-            Limpiar
-          </Button>
-        ) : (
-          <span className="hidden items-center justify-center gap-1.5 rounded-control px-3 text-xs text-ink-muted sm:inline-flex">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Filtros
-          </span>
-        )}
       </form>
 
-      {productsQuery.isLoading && (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }, (_, index) => (
-            <SkeletonCard key={index} />
-          ))}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+        <aside
+          id="panel-filtros"
+          className={filtersOpen ? 'block' : 'hidden lg:block'}
+        >
+          <div className="lg:sticky lg:top-24">
+            <CatalogFilters
+              categories={categoriesQuery.data ?? []}
+              brands={brandsQuery.data ?? []}
+              value={filters}
+              onApply={handleApplyFilters}
+              onClear={handleClearFilters}
+            />
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          {productsQuery.isLoading && (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }, (_, index) => (
+                <SkeletonCard key={index} />
+              ))}
+            </div>
+          )}
+
+          {productsQuery.isError && (
+            <ErrorState
+              title="No pudimos cargar el catálogo"
+              description="Revisa tu conexión y vuelve a intentarlo. Si el problema continúa, contacta a soporte."
+              onRetry={() => productsQuery.refetch()}
+            />
+          )}
+
+          {!productsQuery.isLoading &&
+            !productsQuery.isError &&
+            products.length === 0 && (
+              <EmptyState
+                title="No encontramos productos"
+                description={
+                  hasFilters
+                    ? 'Prueba con otra búsqueda, cambia los filtros o restablece el catálogo.'
+                    : 'Todavía no hay productos publicados. Vuelve pronto para descubrir la nueva colección.'
+                }
+                action={
+                  hasFilters ? (
+                    <Button variant="secondary" onClick={handleResetAll}>
+                      Limpiar filtros
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
+
+          {products.length > 0 && (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard key={product.id_producto} product={product} />
+              ))}
+            </div>
+          )}
         </div>
-      )}
-
-      {productsQuery.isError && (
-        <ErrorState
-          className="mt-8"
-          title="No pudimos cargar el catálogo"
-          description="Revisa tu conexión y vuelve a intentarlo. Si el problema continúa, contacta a soporte."
-          onRetry={() => productsQuery.refetch()}
-        />
-      )}
-
-      {!productsQuery.isLoading &&
-        !productsQuery.isError &&
-        visible.length === 0 && (
-          <EmptyState
-            className="mt-8"
-            title="No encontramos productos"
-            description={
-              hasFilters
-                ? 'Prueba con otra búsqueda, cambia de categoría o limpia los filtros.'
-                : 'Todavía no hay productos publicados. Vuelve pronto para descubrir la nueva colección.'
-            }
-            action={
-              hasFilters ? (
-                <Button variant="secondary" onClick={handleClearFilters}>
-                  Limpiar filtros
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
-
-      {visible.length > 0 && (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {visible.map((product) => (
-            <ProductCard key={product.id_producto} product={product} />
-          ))}
-        </div>
-      )}
+      </div>
     </section>
   )
 }
