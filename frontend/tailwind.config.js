@@ -4,6 +4,10 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Space Grotesk"', 'system-ui', '-apple-system', 'sans-serif'],
+      },
       colors: {
         canvas: 'rgb(var(--color-canvas) / <alpha-value>)',
         ink: {

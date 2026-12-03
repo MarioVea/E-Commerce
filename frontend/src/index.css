@@ -5,12 +5,24 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-gray-50 text-gray-900;
+  html {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  .dark body {
-    @apply bg-gray-900 text-gray-100;
+  body {
+    @apply bg-canvas text-ink font-sans leading-relaxed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display tracking-tight text-ink;
   }
 
   html.dark {
@@ -20,20 +32,25 @@
   .dark *,
   .dark ::before,
   .dark ::after {
-    border-color: theme('colors.gray.700');
+    border-color: rgb(var(--color-line));
   }
 
   .dark input:not([type='checkbox']):not([type='radio']),
   .dark select,
   .dark textarea {
-    background-color: #c0bec4;
-    @apply text-gray-900;
+    background-color: rgb(var(--color-cream));
+    color: rgb(var(--color-ink));
   }
 
   .dark input::placeholder,
   .dark textarea::placeholder {
-    color: #374151;
+    color: rgb(var(--color-ink-muted));
     opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 2px;
   }
 
   textarea {
