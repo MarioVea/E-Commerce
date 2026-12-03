@@ -1,16 +1,109 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  CreditCard,
+  MapPin,
+  PackageCheck,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react'
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
+import { useToast } from '../context/ToastContext'
+import { cn } from '../utils/cn'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Price,
+  Stepper,
+  formatCurrency,
+  type StepItem,
+} from '../components/ui'
+import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
+
+const CHECKOUT_STEPS: StepItem[] = [
+  {
+    id: 'address',
+    label: 'Dirección',
+    description: 'Punto de entrega',
+  },
+  {
+    id: 'shipping',
+    label: 'Envío',
+    description: 'Método y tiempos',
+  },
+  {
+    id: 'payment',
+    label: 'Pago',
+    description: 'Forma de pago',
+  },
+  {
+    id: 'review',
+    label: 'Revisión',
+    description: 'Confirmar pedido',
+  },
+]
+
+function readApiError(error: unknown): string {
+  const fallback = 'No se pudo completar la compra. Intenta de nuevo.'
+
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = (
+      error as {
+        response?: { data?: { error?: string; message?: string } }
+      }
+    ).response
+    return response?.data?.error ?? response?.data?.message ?? fallback
+  }
+
+  return fallback
+}
 
 export default function Checkout() {
-  const { items, total, clear } = useCart()
+  const { items, count, total, clear } = useCart()
+  const toast = useToast()
   const navigate = useNavigate()
+
+  const [currentStep, setCurrentStep] = useState(0)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(event: React.FormEvent) {
+  const isFirstStep = currentStep === 0
+  const isLastStep = currentStep === CHECKOUT_STEPS.length - 1
+
+  function handleNextStep(): void {
+    setError('')
+    setCurrentStep((step) => Math.min(step + 1, CHECKOUT_STEPS.length - 1))
+  }
+
+  function handlePreviousStep(): void {
+    setError('')
+    setCurrentStep((step) => Math.max(step - 1, 0))
+  }
+
+  function handleStepClick(index: number): void {
+    if (index < currentStep) {
+      setError('')
+      setCurrentStep(index)
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (!isLastStep) {
+      handleNextStep()
+      return
+    }
+
     setError('')
     setLoading(true)
 
@@ -22,9 +115,13 @@ export default function Checkout() {
         })),
       })
       clear()
-      navigate('/orders')
-    } catch (err: any) {
-      setError(err.response?.data?.error ?? 'No se pudo completar la compra')
+      toast.success(
+        'Pedido confirmado',
+        'Tu compra se registró correctamente.',
+      )
+      navigate('/account/orders')
+    } catch (err: unknown) {
+      setError(readApiError(err))
     } finally {
       setLoading(false)
     }
@@ -32,45 +129,254 @@ export default function Checkout() {
 
   if (items.length === 0) {
     return (
-      <section className="mx-auto max-w-4xl px-4 py-16">
-        <h1 className="text-2xl font-bold">Checkout</h1>
-        <p className="mt-4 text-gray-600 dark:text-gray-300">No hay productos en el carrito.</p>
-        <Link to="/catalog" className="mt-4 inline-block text-indigo-600 dark:text-indigo-400">
-          Volver al catálogo
-        </Link>
-      </section>
+      <EmptyState
+        icon={<ShoppingBag className="h-6 w-6" aria-hidden="true" />}
+        title="No hay productos en tu carrito"
+        description="Agrega al menos una gorra antes de iniciar el proceso de compra."
+        action={
+          <Link
+            to="/catalog"
+            className={cn(
+              buttonBaseClasses,
+              buttonVariantClasses.primary,
+              'h-10 px-5 text-sm',
+            )}
+          >
+            Explorar catálogo
+          </Link>
+        }
+      />
     )
   }
 
-  return (
-    <section className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-bold">Checkout</h1>
+  const activeStep = CHECKOUT_STEPS[currentStep]
 
-      <div className="mt-6 rounded-lg bg-white dark:bg-gray-800 p-6 shadow">
-        <h2 className="font-semibold">Resumen</h2>
-        <ul className="mt-3 divide-y">
-          {items.map((item) => (
-            <li key={item.id_producto_color} className="flex justify-between py-2 text-sm">
-              <span>
-                {item.nombre_producto} ({item.color}/{item.talla}) x {item.cantidad}
-              </span>
-              <span>${(item.precio * item.cantidad).toFixed(2)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-right text-xl font-bold">Total: ${total.toFixed(2)}</p>
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-dark dark:text-primary">
+          Finalizar compra
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
+          Checkout
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Completa los 4 pasos para revisar y confirmar tu pedido.
+        </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6">
-        {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {loading ? 'Procesando...' : 'Confirmar compra'}
-        </button>
-      </form>
-    </section>
+      <Stepper
+        steps={CHECKOUT_STEPS}
+        currentStep={currentStep}
+        onStepClick={handleStepClick}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
+        <form onSubmit={handleSubmit} noValidate>
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  {currentStep === 0 && (
+                    <MapPin className="h-5 w-5" aria-hidden="true" />
+                  )}
+                  {currentStep === 1 && (
+                    <Truck className="h-5 w-5" aria-hidden="true" />
+                  )}
+                  {currentStep === 2 && (
+                    <CreditCard className="h-5 w-5" aria-hidden="true" />
+                  )}
+                  {currentStep === 3 && (
+                    <PackageCheck className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                    Paso {currentStep + 1} de {CHECKOUT_STEPS.length}
+                  </p>
+                  <CardTitle className="mt-0.5">{activeStep.label}</CardTitle>
+                </div>
+              </div>
+
+              <Badge variant="neutral" size="sm">
+                {activeStep.description}
+              </Badge>
+            </CardHeader>
+
+            <CardContent className="space-y-5">
+              {currentStep === 0 && (
+                <div className="space-y-3 rounded-control border border-line bg-sand/30 p-4">
+                  <p className="text-sm font-semibold text-ink">
+                    Dirección de envío
+                  </p>
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    En este paso elegirás o registrarás la dirección donde
+                    recibirás tus gorras. Puedes continuar al siguiente paso
+                    para revisar el envío y confirmar tu pedido.
+                  </p>
+                </div>
+              )}
+
+              {currentStep === 1 && (
+                <div className="space-y-3 rounded-control border border-line bg-sand/30 p-4">
+                  <p className="text-sm font-semibold text-ink">
+                    Método de envío
+                  </p>
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    Aquí seleccionarás el tipo de entrega y los tiempos
+                    estimados disponibles para tu pedido.
+                  </p>
+                </div>
+              )}
+
+              {currentStep === 2 && (
+                <div className="space-y-3 rounded-control border border-line bg-sand/30 p-4">
+                  <p className="text-sm font-semibold text-ink">
+                    Método de pago
+                  </p>
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    En este paso elegirás la forma de pago disponible para
+                    completar tu compra.
+                  </p>
+                </div>
+              )}
+
+              {currentStep === 3 && (
+                <div className="space-y-4">
+                  <div className="rounded-control border border-line bg-sand/30 p-4">
+                    <p className="text-sm font-semibold text-ink">
+                      Revisión final de tu pedido
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                      Verifica los artículos y cantidades antes de confirmar tu
+                      compra.
+                    </p>
+                  </div>
+
+                  <ul className="divide-y divide-line rounded-control border border-line bg-canvas px-4">
+                    {items.map((item) => (
+                      <li
+                        key={item.id_producto_color}
+                        className="flex items-center justify-between gap-4 py-3 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-ink">
+                            {item.nombre_producto}
+                          </p>
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            {item.color ?? 'Color estándar'} · Talla{' '}
+                            {item.talla ?? 'Única'} · Cantidad: {item.cantidad}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-semibold text-ink tabular-nums">
+                          {formatCurrency(item.precio * item.cantidad)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
+                >
+                  {error}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                {isFirstStep ? (
+                  <Link
+                    to="/cart"
+                    className={cn(
+                      buttonBaseClasses,
+                      buttonVariantClasses.ghost,
+                      'h-10 px-4 text-sm',
+                    )}
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Volver al carrito
+                  </Link>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handlePreviousStep}
+                    disabled={loading}
+                    leftIcon={
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    }
+                  >
+                    Paso anterior
+                  </Button>
+                )}
+
+                {isLastStep ? (
+                  <Button
+                    type="submit"
+                    loading={loading}
+                    leftIcon={
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    }
+                  >
+                    Confirmar compra
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={handleNextStep}
+                    rightIcon={
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    }
+                  >
+                    Continuar a {CHECKOUT_STEPS[currentStep + 1].label}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </form>
+
+        <aside className="lg:sticky lg:top-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Resumen de tu bolsa</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <ul className="divide-y divide-line">
+                {items.map((item) => (
+                  <li
+                    key={item.id_producto_color}
+                    className="flex items-start justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="line-clamp-1 font-medium text-ink">
+                        {item.nombre_producto}
+                      </p>
+                      <p className="text-xs text-ink-muted">
+                        {item.color ?? 'Color'} / {item.talla ?? 'Única'} ×{' '}
+                        {item.cantidad}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-medium text-ink tabular-nums">
+                      {formatCurrency(item.precio * item.cantidad)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
+                <span className="text-sm font-medium text-ink-muted">
+                  Subtotal ({count} {count === 1 ? 'artículo' : 'artículos'})
+                </span>
+                <Price amount={total} size="lg" />
+              </div>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </div>
   )
 }
