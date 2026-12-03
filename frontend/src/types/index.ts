@@ -88,18 +88,50 @@ export interface OrderDetail {
   producto?: { id_producto: number; nombre_producto: string; imagen_url: string | null }
 }
 
+export interface OrderStatusHistory {
+  id_historial: number
+  id_venta: number
+  id_estado_venta: number
+  fecha_cambio: string
+  nota: string | null
+  estado_venta?: { id_estado: number; nombre_estado: string }
+}
+
 export interface Order {
   id_venta: number
   numero_pedido?: string
   id_estado_venta: number
   id_usuario: number
   total_venta: number
+  subtotal?: number
+  impuestos?: number
+  descuento?: number
+  costo_envio?: number
+  id_direccion_envio?: number | null
+  envio_destinatario?: string | null
+  envio_telefono?: string | null
+  envio_direccion?: string | null
+  envio_ciudad?: string | null
+  envio_provincia?: string | null
+  envio_codigo_postal?: string | null
+  envio_pais?: string | null
+  id_metodo_envio?: number | null
+  id_metodo_pago?: number | null
+  id_cupon?: number | null
+  id_promocion?: number | null
+  transportista?: string | null
+  numero_guia?: string | null
   fecha_envio: string | null
   fecha_entrega: string | null
   fecha_cancelacion: string | null
   fecha_devolucion: string | null
   fecha_creacion: string
   estado_venta?: { id_estado: number; nombre_estado: string }
+  metodo_envio?: { id_metodo_envio: number; nombre: string } | null
+  metodo_pago?: { id_metodo_pago: number; nombre: string } | null
+  cupon?: { id_cupon: number; codigo: string } | null
+  promocion?: { id_promocion: number; nombre: string } | null
+  estado_historial?: OrderStatusHistory[]
   usuario?: {
     id_usuario: number
     nombre: string
@@ -107,6 +139,25 @@ export interface Order {
     segundo_apellido: string | null
   }
   venta_detalle?: OrderDetail[]
+}
+
+export interface OrderTracking {
+  id_venta: number
+  numero_pedido: string
+  estado_actual: string | null
+  fecha_creacion: string
+  fecha_envio: string | null
+  fecha_entrega: string | null
+  fecha_cancelacion: string | null
+  fecha_devolucion: string | null
+  transportista: string | null
+  numero_guia: string | null
+  historial: Array<{
+    id_historial: number
+    estado: string | null
+    nota: string | null
+    fecha_cambio: string
+  }>
 }
 
 export interface CatalogItem {

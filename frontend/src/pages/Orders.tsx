@@ -22,86 +22,17 @@ import {
   Price,
   Skeleton,
   formatCurrency,
-  type BadgeVariant,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
+import {
+  canCancelOrder,
+  canReturnOrder,
+  formatOrderDate,
+  formatOrderNumber,
+  getOrderStatus,
+} from '../utils/orders'
 
 type OrderAction = 'cancel' | 'return'
-
-interface StatusMeta {
-  label: string
-  variant: BadgeVariant
-  description: string
-}
-
-const STATUS_META: Record<string, StatusMeta> = {
-  Pendiente: {
-    label: 'Pendiente',
-    variant: 'warning',
-    description: 'Estamos confirmando el pago de tu pedido.',
-  },
-  Pagada: {
-    label: 'Pagada',
-    variant: 'primary',
-    description: 'Tu pago fue confirmado y estamos preparando el envío.',
-  },
-  Enviada: {
-    label: 'Enviada',
-    variant: 'olive',
-    description: 'Tu pedido ya está en camino.',
-  },
-  Entregada: {
-    label: 'Entregada',
-    variant: 'success',
-    description: 'Tu pedido fue entregado correctamente.',
-  },
-  Cancelada: {
-    label: 'Cancelada',
-    variant: 'danger',
-    description: 'Este pedido fue cancelado.',
-  },
-  Devuelta: {
-    label: 'Devuelta',
-    variant: 'neutral',
-    description: 'Registramos la devolución de este pedido.',
-  },
-}
-
-const FALLBACK_STATUS: StatusMeta = {
-  label: 'En proceso',
-  variant: 'neutral',
-  description: 'Consulta el estado de tu pedido con el equipo de soporte.',
-}
-
-const orderDateFormatter = new Intl.DateTimeFormat('es-MX', {
-  day: '2-digit',
-  month: 'long',
-  year: 'numeric',
-})
-
-const orderTimeFormatter = new Intl.DateTimeFormat('es-MX', {
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-function formatOrderDate(value: string): { date: string; time: string } {
-  const parsed = new Date(value)
-
-  if (Number.isNaN(parsed.getTime())) {
-    return { date: 'Fecha no disponible', time: '' }
-  }
-
-  return {
-    date: orderDateFormatter.format(parsed),
-    time: orderTimeFormatter.format(parsed),
-  }
-}
-
-function orderNumber(order: Order): string {
-  return (
-    order.numero_pedido ?? `ORD-${String(order.id_venta).padStart(6, '0')}`
-  )
-}
 
 function readApiError(error: unknown, fallback: string): string {
   if (typeof error === 'object' && error !== null && 'response' in error) {
@@ -238,10 +169,9 @@ export default function Orders() {
         <div className="space-y-4">
           {orders.map((order) => {
             const statusName = order.estado_venta?.nombre_estado ?? ''
-            const status = STATUS_META[statusName] ?? FALLBACK_STATUS
-            const canCancel =
-              statusName === 'Pendiente' || statusName === 'Pagada'
-            const canReturn = statusName === 'Entregada'
+            const status = getOrderStatus(statusName)
+            const canCancel = canCancelOrder(statusName)
+            const canReturn = canReturnOrder(statusName)
             const details = order.venta_detalle ?? []
             const visibleDetails = details.slice(0, 3)
             const remaining = details.length - visibleDetails.length
@@ -261,7 +191,7 @@ export default function Orders() {
                         Pedido
                       </p>
                       <h3 className="truncate font-display text-lg font-bold text-ink">
-                        {orderNumber(order)}
+                        {formatOrderNumber(order)}
                       </h3>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted">
                         <CalendarDays

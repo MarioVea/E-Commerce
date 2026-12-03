@@ -16,6 +16,7 @@ import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
+import OrderDetail from './pages/OrderDetail'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
 import AddressForm from './pages/AddressForm'
@@ -88,17 +89,7 @@ export default function App() {
           <Route path="addresses/:id/edit" element={<AddressForm />} />
           <Route path="orders">
             <Route index element={<Orders />} />
-            <Route
-              path=":id"
-              element={
-                <PlaceholderPage
-                  title="Detalle del pedido"
-                  description="El rastreo y el detalle completo de cada pedido estarán disponibles muy pronto."
-                  backTo="/account/orders"
-                  backLabel="Volver a mis pedidos"
-                />
-              }
-            />
+            <Route path=":id" element={<OrderDetail />} />
           </Route>
           <Route
             path="returns"
