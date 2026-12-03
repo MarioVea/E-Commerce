@@ -341,3 +341,17 @@ export interface PaymentMethod {
   descripcion: string | null
   activo: boolean
 }
+
+export interface CouponValidationResult {
+  cupon: {
+    id_cupon: number
+    codigo: string
+    descripcion: string | null
+    tipo_descuento: 'porcentaje' | 'monto_fijo'
+    valor: number
+  }
+  subtotal: number
+  descuento: number
+  total: number
+  monto_minimo: number
+}

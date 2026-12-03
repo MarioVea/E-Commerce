@@ -9,3 +9,4 @@ export {
   type ShippingStepProps,
 } from './ShippingStep'
 export { PaymentStep, type PaymentStepProps } from './PaymentStep'
+export { CouponField, type CouponFieldProps } from './CouponField'

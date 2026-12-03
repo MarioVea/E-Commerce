@@ -13,7 +13,12 @@ import {
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import type { Address, PaymentMethod, ShippingMethod } from '../types'
+import type {
+  Address,
+  CouponValidationResult,
+  PaymentMethod,
+  ShippingMethod,
+} from '../types'
 import { cn } from '../utils/cn'
 import {
   Badge,
@@ -31,6 +36,7 @@ import {
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import {
   AddressStep,
+  CouponField,
   PaymentStep,
   ShippingStep,
   formatAddressSummary,
@@ -86,6 +92,8 @@ export default function Checkout() {
     useState<ShippingMethod | null>(null)
   const [selectedPayment, setSelectedPayment] =
     useState<PaymentMethod | null>(null)
+  const [appliedCoupon, setAppliedCoupon] =
+    useState<CouponValidationResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -157,6 +165,7 @@ export default function Checkout() {
           id_producto_color: item.id_producto_color,
           cantidad: item.cantidad,
         })),
+        codigo_cupon: appliedCoupon?.cupon.codigo,
         id_direccion_envio: selectedAddress.id_direccion,
         id_metodo_envio: selectedShipping.id_metodo_envio,
         id_metodo_pago: selectedPayment.id_metodo_pago,
@@ -473,6 +482,15 @@ export default function Checkout() {
                 ))}
               </ul>
 
+              <div className="border-t border-line pt-4">
+                <CouponField
+                  items={items}
+                  appliedCoupon={appliedCoupon}
+                  onApplyCoupon={setAppliedCoupon}
+                  onRemoveCoupon={() => setAppliedCoupon(null)}
+                />
+              </div>
+
               <div className="space-y-2 border-t border-line pt-4">
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <span className="text-ink-muted">
@@ -482,6 +500,16 @@ export default function Checkout() {
                     {formatCurrency(total)}
                   </span>
                 </div>
+                {appliedCoupon && (
+                  <div className="flex items-center justify-between gap-4 text-sm">
+                    <span className="text-success">
+                      Cupón ({appliedCoupon.cupon.codigo})
+                    </span>
+                    <span className="font-medium text-success tabular-nums">
+                      -{formatCurrency(appliedCoupon.descuento)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <span className="text-ink-muted">Envío</span>
                   <span className="font-medium text-ink tabular-nums">
@@ -497,7 +525,12 @@ export default function Checkout() {
                     Total estimado
                   </span>
                   <Price
-                    amount={total + (selectedShipping?.costo ?? 0)}
+                    amount={Math.max(
+                      0,
+                      total -
+                        (appliedCoupon?.descuento ?? 0) +
+                        (selectedShipping?.costo ?? 0),
+                    )}
                     size="lg"
                   />
                 </div>
