@@ -38,25 +38,29 @@ export async function resolveTaxRate(
   const normalizedCountry = pais?.trim().toLowerCase()
   const normalizedRegion = region?.trim().toLowerCase()
 
-  if (normalizedCountry) {
-    const sameCountry = taxes.filter(
-      (tax) => tax.pais.trim().toLowerCase() === normalizedCountry,
-    )
-
-    if (normalizedRegion) {
-      const regional = sameCountry.find(
-        (tax) => tax.region?.trim().toLowerCase() === normalizedRegion,
-      )
-      if (regional) return regional
-    }
-
-    const general = sameCountry.find((tax) => !tax.region)
-    if (general) return general
-
-    if (sameCountry.length > 0) return sameCountry[0]
+  if (!normalizedCountry) {
+    // No address/country: keep the general fallback for quotes.
+    return taxes[0]
   }
 
-  return taxes[0]
+  const sameCountry = taxes.filter(
+    (tax) => tax.pais.trim().toLowerCase() === normalizedCountry,
+  )
+
+  if (normalizedRegion) {
+    const regional = sameCountry.find(
+      (tax) => tax.region?.trim().toLowerCase() === normalizedRegion,
+    )
+    if (regional) return regional
+  }
+
+  const general = sameCountry.find((tax) => !tax.region)
+  if (general) return general
+
+  if (sameCountry.length > 0) return sameCountry[0]
+
+  // A known country without tax configuration must not inherit another country's tax.
+  return null
 }
 
 export function calculateTax(base: number, tasa: number): number {
