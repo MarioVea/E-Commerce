@@ -17,6 +17,7 @@ import { useCart } from '../../context/CartContext'
 import { useTheme } from '../../context/ThemeContext'
 import { cn } from '../../utils/cn'
 import { Avatar, Button, Drawer, IconButton, Input } from '../ui'
+import { Footer } from './Footer'
 
 export interface StorefrontShellProps {
   children?: ReactNode
@@ -274,7 +275,7 @@ export function StorefrontShell({
       {/* Contenido principal */}
       <main className="flex-1">{children ?? <Outlet />}</main>
 
-      {footer}
+      {footer === undefined ? <Footer /> : footer}
 
       {/* Drawer móvil */}
       <Drawer
