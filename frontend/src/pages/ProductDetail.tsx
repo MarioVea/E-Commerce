@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  Heart,
   PackageCheck,
   RotateCcw,
   ShieldCheck,
@@ -11,11 +12,13 @@ import {
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
+import { useWishlist } from '../hooks/useWishlist'
 import {
   Badge,
   Breadcrumbs,
   Button,
   ErrorState,
+  IconButton,
   Price,
   Rating,
   Skeleton,
@@ -29,6 +32,7 @@ export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
   const { addItem } = useCart()
   const toast = useToast()
+  const { isWishlisted, toggle, isUpdating } = useWishlist()
 
   const [selectedColorId, setSelectedColorId] = useState<number | null>(null)
   const [selectedTallaId, setSelectedTallaId] = useState<number | null>(null)
@@ -184,6 +188,7 @@ export default function ProductDetail() {
 
   const hasReviews = data.total_resenas > 0
   const hasStock = Boolean(variant && variant.stock > 0 && variant.disponible)
+  const wishlisted = isWishlisted(data.id_producto)
 
   function handleColorSelect(colorId: number): void {
     if (!data) return
@@ -334,9 +339,30 @@ export default function ProductDetail() {
             {!data.disponible && <Badge variant="danger">Agotado</Badge>}
           </div>
 
-          <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-ink sm:text-4xl">
-            {data.nombre_producto}
-          </h1>
+          <div className="mt-4 flex items-start justify-between gap-3">
+            <h1 className="font-display text-3xl font-bold leading-tight text-ink sm:text-4xl">
+              {data.nombre_producto}
+            </h1>
+            <IconButton
+              label={
+                wishlisted
+                  ? 'Quitar de la lista de deseos'
+                  : 'Agregar a la lista de deseos'
+              }
+              onClick={() => toggle(data)}
+              disabled={isUpdating}
+              aria-pressed={wishlisted}
+              className={cn(
+                'mt-1 border border-line bg-cream shadow-soft',
+                wishlisted && 'text-primary',
+              )}
+            >
+              <Heart
+                className={cn('h-5 w-5', wishlisted && 'fill-primary')}
+                aria-hidden="true"
+              />
+            </IconButton>
+          </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-4">
             {hasReviews ? (
