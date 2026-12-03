@@ -2,7 +2,7 @@
 
 **Fecha de creación:** 2026-12-01  
 **Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-37 completados; RF-23 excluido).
+**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-38 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -128,6 +128,8 @@ supabase/migrations/20261201120000_agregar_requisitos_funcionales_faltantes.sql
 - [x] Reponer stock al pasar a `Cancelada` o `Devuelta`.
 - [x] Volver a descontar si el pedido sale de esos estados.
 - [x] Lanzar excepción y revertir la transacción si no hay stock suficiente.
+- [x] Confirmar que el backend no ajusta stock manualmente en pedidos, cancelaciones ni devoluciones.
+- [x] Traducir el error de stock insuficiente del trigger a un mensaje en español y código `409`.
 
 ### Reportes — RF-35
 
@@ -226,7 +228,7 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [x] **RF-35** Reportes de ventas: resumen con ventas válidas, canceladas, devueltas, ingresos brutos/netos y ticket promedio; reporte por día y por estado; productos más vendidos con unidades, ingresos y pedidos; filtros por rango de fechas y estado.
 - [x] **RF-36** Administración de usuarios y roles: listado con rol, estado activo, búsqueda y filtros por tipo y estado, paginación; alta y edición de usuarios con rol y estado, validación de IDs y protección para no quitarte el rol, no desactivar tu cuenta y no dejar el sistema sin administradores activos.
 - [x] **RF-37** Cálculo de totales, impuestos y envío: cotización previa del pedido con subtotal, descuento, base de impuesto, IVA resuelto por país/región, costo de envío y total; cálculo aplicado al crear pedidos y desglose incluido en la confirmación.
-- [ ] **RF-38** Descuento automático de inventario.
+- [x] **RF-38** Descuento automático de inventario: triggers transaccionales para descontar al insertar líneas, reponer al cancelar o devolver, volver a descontar al reactivar y rechazar ventas sin stock suficiente; el backend delega el ajuste a la base de datos y devuelve un mensaje claro en español.
 
 ---
 

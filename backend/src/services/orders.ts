@@ -606,6 +606,17 @@ export async function createOrder(
 
   if (detailError) {
     await supabaseAdmin.from('venta').delete().eq('id_venta', sale.id_venta)
+
+    if (
+      detailError.code === 'P0001' ||
+      /stock insuficiente/i.test(detailError.message)
+    ) {
+      throw new ApiError(
+        409,
+        'No hay stock suficiente para completar tu compra. Actualiza el carrito e inténtalo de nuevo',
+      )
+    }
+
     throw new ApiError(400, detailError.message)
   }
 
