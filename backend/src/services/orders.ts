@@ -893,13 +893,17 @@ export async function getStats() {
   const sales = salesResult.data ?? []
   const countByState = (stateId: number) =>
     sales.filter((sale) => sale.id_estado_venta === stateId).length
+  const invalidStateIds = new Set([stateIds.Cancelada, stateIds.Devuelta])
+  const ingresos = sales
+    .filter((sale) => !invalidStateIds.has(sale.id_estado_venta))
+    .reduce((sum, sale) => sum + Number(sale.total_venta), 0)
 
   return {
     productos: productsResult.count ?? 0,
     usuarios: usersResult.count ?? 0,
     ventas: {
       total: sales.length,
-      ingresos: sales.reduce((sum, sale) => sum + Number(sale.total_venta), 0),
+      ingresos: Math.round(ingresos * 100) / 100,
       pendientes: countByState(stateIds.Pendiente),
       pagadas: countByState(stateIds.Pagada),
       enviadas: countByState(stateIds.Enviada),

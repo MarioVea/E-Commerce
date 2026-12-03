@@ -446,14 +446,18 @@ export async function listCustomers(
     const state = sale.estado_venta?.nombre_estado
     const isCancelled = state === 'Cancelada'
     const isReturned = state === 'Devuelta'
+    const isValid = !isCancelled && !isReturned
 
-    stats.total_compras += 1
-    stats.total_gastado += total
     if (isCancelled) stats.compras_canceladas += 1
     if (isReturned) stats.compras_devueltas += 1
 
-    if (!stats.ultima_compra || sale.fecha_creacion > stats.ultima_compra) {
-      stats.ultima_compra = sale.fecha_creacion
+    if (isValid) {
+      stats.total_compras += 1
+      stats.total_gastado += total
+
+      if (!stats.ultima_compra || sale.fecha_creacion > stats.ultima_compra) {
+        stats.ultima_compra = sale.fecha_creacion
+      }
     }
 
     statsByUser.set(idUsuario, stats)
