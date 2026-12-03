@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../config/supabase'
 import { ApiError } from '../utils/http'
+import { endOfDayUtcExclusive, startOfDayUtc } from '../utils/dates'
 import { lookups } from './lookups'
 import type { ReportFilters, TopProductsFilters } from '../validators/reports'
 
@@ -28,11 +29,11 @@ async function fetchSales(filters: ReportFilters): Promise<ReportSale[]> {
   }
 
   if (filters.desde) {
-    query = query.gte('fecha_creacion', filters.desde)
+    query = query.gte('fecha_creacion', startOfDayUtc(filters.desde))
   }
 
   if (filters.hasta) {
-    query = query.lte('fecha_creacion', `${filters.hasta}T23:59:59.999`)
+    query = query.lt('fecha_creacion', endOfDayUtcExclusive(filters.hasta))
   }
 
   const { data, error } = await query

@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
 import { ApiError, safeApiError } from '../utils/http'
+import { endOfDayUtcExclusive, startOfDayUtc } from '../utils/dates'
 import type { Usuario } from '../types/domain'
 import type { UpdateProfileInput } from '../validators/account'
 import type {
@@ -462,11 +463,14 @@ export async function listCustomers(
     )
 
   if (filters.desde) {
-    salesQuery = salesQuery.gte('fecha_creacion', filters.desde)
+    salesQuery = salesQuery.gte('fecha_creacion', startOfDayUtc(filters.desde))
   }
 
   if (filters.hasta) {
-    salesQuery = salesQuery.lte('fecha_creacion', `${filters.hasta}T23:59:59.999`)
+    salesQuery = salesQuery.lt(
+      'fecha_creacion',
+      endOfDayUtcExclusive(filters.hasta),
+    )
   }
 
   const { data: sales, error: salesError } = await salesQuery

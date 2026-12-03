@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin } from '../config/supabase'
 import { ApiError, safeApiError } from '../utils/http'
+import { endOfDayUtcExclusive, startOfDayUtc } from '../utils/dates'
 import type {
   Direccion,
   OrderConfirmationResponse,
@@ -175,11 +176,11 @@ export async function listOrders(
   }
 
   if (filters.desde) {
-    query = query.gte('fecha_creacion', filters.desde)
+    query = query.gte('fecha_creacion', startOfDayUtc(filters.desde))
   }
 
   if (filters.hasta) {
-    query = query.lte('fecha_creacion', `${filters.hasta}T23:59:59.999`)
+    query = query.lt('fecha_creacion', endOfDayUtcExclusive(filters.hasta))
   }
 
   const { data, error } = await query
