@@ -109,8 +109,14 @@ export function useWishlist() {
   return {
     items: wishlistQuery.data ?? [],
     isLoading: wishlistQuery.isLoading,
+    isError: wishlistQuery.isError,
+    refetch: wishlistQuery.refetch,
     isWishlisted,
     toggle,
+    remove: (productId: number) => removeMutation.mutate(productId),
+    removingProductId: removeMutation.isPending
+      ? removeMutation.variables
+      : undefined,
     isUpdating: addMutation.isPending || removeMutation.isPending,
   }
 }

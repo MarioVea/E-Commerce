@@ -20,6 +20,7 @@ import OrderDetail from './pages/OrderDetail'
 import ReturnRequest from './pages/ReturnRequest'
 import Returns from './pages/Returns'
 import AccountSupport from './pages/AccountSupport'
+import Wishlist from './pages/Wishlist'
 import Support from './pages/Support'
 import Profile from './pages/Profile'
 import Addresses from './pages/Addresses'
@@ -89,17 +90,7 @@ export default function App() {
             <Route path=":id/return" element={<ReturnRequest />} />
           </Route>
           <Route path="returns" element={<Returns />} />
-          <Route
-            path="wishlist"
-            element={
-              <PlaceholderPage
-                title="Lista de deseos"
-                description="Muy pronto podrás guardar tus gorras favoritas y encontrarlas aquí."
-                backTo="/catalog"
-                backLabel="Explorar catálogo"
-              />
-            }
-          />
+          <Route path="wishlist" element={<Wishlist />} />
           <Route path="support" element={<AccountSupport />} />
         </Route>
 
