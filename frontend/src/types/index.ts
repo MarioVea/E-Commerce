@@ -183,3 +183,23 @@ export interface ProductReviews {
   resumen: ReviewSummary
   resenas: Review[]
 }
+
+export interface Address {
+  id_direccion: number
+  id_usuario: number
+  alias: string
+  destinatario: string
+  telefono: string
+  calle: string
+  numero: string | null
+  colonia: string | null
+  ciudad: string
+  provincia: string | null
+  codigo_postal: string
+  pais: string
+  referencia: string | null
+  predeterminada: boolean
+  activo: boolean
+  fecha_creacion: string
+  fecha_actualizacion: string
+}

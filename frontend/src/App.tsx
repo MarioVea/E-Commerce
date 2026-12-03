@@ -17,6 +17,7 @@ import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
 import Profile from './pages/Profile'
+import Addresses from './pages/Addresses'
 import NotFound from './pages/NotFound'
 import PlaceholderPage from './pages/PlaceholderPage'
 import AdminDashboard from './pages/admin/AdminDashboard'
@@ -81,14 +82,15 @@ export default function App() {
         >
           <Route index element={<Navigate to="/account/profile" replace />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="addresses" element={<Addresses />} />
           <Route
-            path="addresses"
+            path="addresses/new"
             element={
               <PlaceholderPage
-                title="Mis direcciones"
-                description="Aquí podrás guardar y administrar tus direcciones de envío."
-                backTo="/account/profile"
-                backLabel="Volver a mi perfil"
+                title="Nueva dirección"
+                description="El formulario para agregar una dirección estará disponible muy pronto."
+                backTo="/account/addresses"
+                backLabel="Volver a mis direcciones"
               />
             }
           />
