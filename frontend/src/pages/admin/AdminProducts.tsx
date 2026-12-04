@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Boxes,
   Eye,
@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../../services/api'
+import { useToast } from '../../context/ToastContext'
 import type { Color, Product, Talla, TipoProducto } from '../../types'
 import { cn } from '../../utils/cn'
 import {
@@ -32,44 +33,21 @@ import {
 } from '../../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/buttonStyles'
 
-const inputClass =
-  'rounded border border-gray-300 bg-white p-3 text-gray-900 transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-[#C0BEC4] dark:text-gray-900'
+const EMPTY_FILTERS = {
+  nombre: '',
+  tipo: '',
+  color: '',
+  talla: '',
+  estado: 'todos',
+  stock: 'todos',
+}
 
 export default function AdminProducts() {
   const queryClient = useQueryClient()
-  const [form, setForm] = useState({
-    nombre_producto: '',
-    descripcion_producto: '',
-    id_tipo: '',
-    id_color: '',
-    id_talla: '',
-    precio_compra: '',
-    precio_venta: '',
-    stock: '',
-  })
-  const [filters, setFilters] = useState({
-    nombre: '',
-    tipo: '',
-    color: '',
-    talla: '',
-    estado: 'todos',
-    stock: 'todos',
-  })
-  const [imagen, setImagen] = useState<File | null>(null)
-  const [editing, setEditing] = useState<Product | null>(null)
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS })
   const [error, setError] = useState('')
-  const [isModalOpen, setIsModalOpen] = useState(false)
-
-  useEffect(() => {
-    if (!isModalOpen) return
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') resetForm()
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isModalOpen])
 
   const productsQuery = useQuery({
     queryKey: ['admin-products'],
@@ -102,22 +80,6 @@ export default function AdminProducts() {
       return res.data
     },
   })
-
-  useEffect(() => {
-    setForm((current) => {
-      const next = { ...current }
-      if (!next.id_tipo && tiposQuery.data?.[0]) {
-        next.id_tipo = String(tiposQuery.data[0].id_tipo)
-      }
-      if (!next.id_color && coloresQuery.data?.[0]) {
-        next.id_color = String(coloresQuery.data[0].id_color)
-      }
-      if (!next.id_talla && tallasQuery.data?.[0]) {
-        next.id_talla = String(tallasQuery.data[0].id_talla)
-      }
-      return next
-    })
-  }, [tiposQuery.data, coloresQuery.data, tallasQuery.data])
 
   const filteredProducts = (productsQuery.data ?? []).filter((product) => {
     const name = filters.nombre.trim().toLowerCase()
@@ -171,14 +133,7 @@ export default function AdminProducts() {
   ).length
 
   function clearFilters() {
-    setFilters({
-      nombre: '',
-      tipo: '',
-      color: '',
-      talla: '',
-      estado: 'todos',
-      stock: 'todos',
-    })
+    setFilters({ ...EMPTY_FILTERS })
   }
 
   function invalidate() {
@@ -186,69 +141,19 @@ export default function AdminProducts() {
     queryClient.invalidateQueries({ queryKey: ['products'] })
   }
 
-  const createProduct = useMutation({
-    mutationFn: async () => {
-      const data = new FormData()
-      data.append('nombre_producto', form.nombre_producto)
-      data.append('descripcion_producto', form.descripcion_producto)
-      data.append('id_tipo', form.id_tipo)
-      data.append('id_color', form.id_color)
-      data.append('id_talla', form.id_talla)
-      data.append('precio_compra', form.precio_compra)
-      data.append('precio_venta', form.precio_venta)
-      data.append('stock', form.stock)
-      if (imagen) data.append('imagen', imagen)
-      await api.post('/admin/products', data)
-    },
-    onSuccess: () => {
-      setError('')
-      resetForm()
-      invalidate()
-    },
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo crear el producto')
-    },
-  })
-
-  const updateProduct = useMutation({
-    mutationFn: async () => {
-      if (!editing) return
-      const variant = editing.variantes[0]
-      await api.put(`/admin/products/${editing.id_producto}`, {
-        nombre_producto: form.nombre_producto,
-        descripcion_producto: form.descripcion_producto,
-        id_tipo: Number(form.id_tipo),
-        ...(variant
-          ? {
-              variante: {
-                id_producto_color: variant.id_producto_color,
-                id_color: Number(form.id_color),
-                id_talla: Number(form.id_talla),
-                precio_compra: Number(form.precio_compra) || 0,
-                precio_venta: Number(form.precio_venta) || 0,
-                stock: Number(form.stock) || 0,
-              },
-            }
-          : {}),
-      })
-    },
-    onSuccess: () => {
-      setError('')
-      resetForm()
-      invalidate()
-    },
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo actualizar el producto')
-    },
-  })
-
   const toggleActive = useMutation({
     mutationFn: async (product: Product) => {
       await api.put(`/admin/products/${product.id_producto}`, {
         activo: !product.activo,
       })
     },
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setError('')
+      invalidate()
+    },
+    onError: () => {
+      setError('No se pudo cambiar el estado del producto.')
+    },
   })
 
   const uploadImage = useMutation({
@@ -257,70 +162,15 @@ export default function AdminProducts() {
       data.append('imagen', file)
       await api.post(`/admin/products/${id}/image`, data)
     },
-    onSuccess: invalidate,
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo subir la imagen')
+    onSuccess: () => {
+      setError('')
+      invalidate()
+      toast.success('Imagen actualizada', 'La imagen del producto se guardó.')
+    },
+    onError: () => {
+      setError('No se pudo subir la imagen del producto.')
     },
   })
-
-  function resetForm() {
-    setEditing(null)
-    setImagen(null)
-    setError('')
-    setIsModalOpen(false)
-    setForm({
-      nombre_producto: '',
-      descripcion_producto: '',
-      id_tipo: tiposQuery.data?.[0] ? String(tiposQuery.data[0].id_tipo) : '',
-      id_color: coloresQuery.data?.[0] ? String(coloresQuery.data[0].id_color) : '',
-      id_talla: tallasQuery.data?.[0] ? String(tallasQuery.data[0].id_talla) : '',
-      precio_compra: '',
-      precio_venta: '',
-      stock: '',
-    })
-  }
-
-  function startEdit(product: Product) {
-    const variant = product.variantes[0]
-    setEditing(product)
-    setImagen(null)
-    setError('')
-    setIsModalOpen(true)
-    setForm({
-      nombre_producto: product.nombre_producto,
-      descripcion_producto: product.descripcion_producto ?? '',
-      id_tipo: String(product.id_tipo),
-      id_color: variant
-        ? String(variant.id_color)
-        : coloresQuery.data?.[0]
-          ? String(coloresQuery.data[0].id_color)
-          : '',
-      id_talla: variant
-        ? String(variant.id_talla)
-        : tallasQuery.data?.[0]
-          ? String(tallasQuery.data[0].id_talla)
-          : '',
-      precio_compra: variant ? String(variant.precio_compra) : '',
-      precio_venta: variant ? String(variant.precio_venta) : '',
-      stock: variant ? String(variant.stock) : '',
-    })
-  }
-
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    if (editing) {
-      updateProduct.mutate()
-    } else {
-      createProduct.mutate()
-    }
-  }
-
-  const isSaving = createProduct.isPending || updateProduct.isPending
-
-  const precioCompra = Number(form.precio_compra) || 0
-  const precioVenta = Number(form.precio_venta) || 0
-  const margenGanancia =
-    precioVenta > 0 ? ((precioVenta - precioCompra) / precioVenta) * 100 : null
 
   return (
     <section className="space-y-6">
@@ -339,10 +189,7 @@ export default function AdminProducts() {
         </div>
 
         <Button
-          onClick={() => {
-            resetForm()
-            setIsModalOpen(true)
-          }}
+          onClick={() => navigate('/admin/products/new')}
           leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
         >
           Nuevo producto
@@ -503,7 +350,7 @@ export default function AdminProducts() {
         </CardContent>
       </Card>
 
-      {error && !isModalOpen && (
+      {error && (
         <p
           role="alert"
           className="rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
@@ -534,10 +381,7 @@ export default function AdminProducts() {
               </Button>
             ) : (
               <Button
-                onClick={() => {
-                  resetForm()
-                  setIsModalOpen(true)
-                }}
+                onClick={() => navigate('/admin/products/new')}
                 leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
               >
                 Nuevo producto
@@ -619,7 +463,9 @@ export default function AdminProducts() {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => startEdit(product)}
+                        onClick={() =>
+                          navigate(`/admin/products/${product.id_producto}/edit`)
+                        }
                         leftIcon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                       >
                         Editar
@@ -689,181 +535,6 @@ export default function AdminProducts() {
             )
           })}
         </ul>
-      )}
-
-      {isModalOpen && (
-        <div
-          role="presentation"
-          onClick={resetForm}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/70 p-4"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-modal-title"
-            onClick={(event) => event.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-gray-800"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <h2 id="product-modal-title" className="text-lg font-bold">
-                {editing ? 'Editar producto' : 'Nuevo producto'}
-              </h2>
-              <button
-                type="button"
-                onClick={resetForm}
-                aria-label="Cerrar"
-                className="text-xl leading-none text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <input
-                  value={form.nombre_producto}
-                  onChange={(e) => setForm({ ...form, nombre_producto: e.target.value })}
-                  placeholder="Nombre del producto"
-                  className={inputClass}
-                  required
-                />
-                <select
-                  value={form.id_tipo}
-                  onChange={(e) => setForm({ ...form, id_tipo: e.target.value })}
-                  className={inputClass}
-                  required
-                >
-                  <option value="">Tipo de producto</option>
-                  {(tiposQuery.data ?? []).map((tipo) => (
-                    <option key={tipo.id_tipo} value={tipo.id_tipo}>
-                      {tipo.nombre_tipo}
-                    </option>
-                  ))}
-                </select>
-                <textarea
-                  value={form.descripcion_producto}
-                  onChange={(e) =>
-                    setForm({ ...form, descripcion_producto: e.target.value })
-                  }
-                  placeholder="Descripción"
-                  className={`${inputClass} sm:col-span-2`}
-                  rows={2}
-                />
-
-                <>
-                    <select
-                      value={form.id_color}
-                      onChange={(e) => setForm({ ...form, id_color: e.target.value })}
-                      className={inputClass}
-                      required
-                    >
-                      <option value="">Color</option>
-                      {(coloresQuery.data ?? []).map((color) => (
-                        <option key={color.id_color} value={color.id_color}>
-                          {color.nombre_color}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={form.id_talla}
-                      onChange={(e) => setForm({ ...form, id_talla: e.target.value })}
-                      className={inputClass}
-                      required
-                    >
-                      <option value="">Talla</option>
-                      {(tallasQuery.data ?? []).map((talla) => (
-                        <option key={talla.id_talla} value={talla.id_talla}>
-                          {talla.clave_talla} — {talla.nombre_talla}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={form.precio_compra}
-                      onChange={(e) => setForm({ ...form, precio_compra: e.target.value })}
-                      placeholder="Precio compra"
-                      className={inputClass}
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={form.precio_venta}
-                      onChange={(e) => setForm({ ...form, precio_venta: e.target.value })}
-                      placeholder="Precio venta"
-                      className={inputClass}
-                      required
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      value={form.stock}
-                      onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                      placeholder="Stock inicial"
-                      className={inputClass}
-                    />
-                    {!editing && (
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={(e) => setImagen(e.target.files?.[0] ?? null)}
-                        className="rounded border border-gray-300 p-2 text-gray-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-400 dark:bg-[#C0BEC4] dark:text-gray-900"
-                      />
-                    )}
-                    <div className="rounded border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-600 dark:bg-gray-700/50 sm:col-span-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-medium text-gray-600 dark:text-gray-300">
-                          Margen de ganancia
-                        </span>
-                        <span
-                          className={`font-semibold ${
-                            margenGanancia !== null && margenGanancia < 0
-                              ? 'text-red-600 dark:text-red-400'
-                              : 'text-green-600 dark:text-green-400'
-                          }`}
-                        >
-                          {margenGanancia !== null
-                            ? `${margenGanancia.toFixed(2)}%`
-                            : '—'}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        Calculado como (precio de venta − precio de compra) / precio de
-                        venta × 100.
-                      </p>
-                    </div>
-                  </>
-              </div>
-
-              {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
-
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="rounded border px-5 py-3 font-semibold text-gray-700 dark:text-gray-200"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="rounded bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {editing
-                    ? isSaving
-                      ? 'Guardando...'
-                      : 'Guardar cambios'
-                    : isSaving
-                      ? 'Creando...'
-                      : 'Crear producto'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
       )}
     </section>
   )

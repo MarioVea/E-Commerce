@@ -34,6 +34,7 @@ import AdminOrders from './pages/admin/AdminOrders'
 import AdminReturns from './pages/admin/AdminReturns'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
+import ProductForm from './pages/admin/ProductForm'
 
 export default function App() {
   return (
@@ -117,28 +118,8 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
 
         <Route path="products" element={<AdminProducts />} />
-        <Route
-          path="products/new"
-          element={
-            <PlaceholderPage
-              title="Nuevo producto"
-              description="El formulario completo para dar de alta productos estará disponible muy pronto."
-              backTo="/admin/products"
-              backLabel="Volver a productos"
-            />
-          }
-        />
-        <Route
-          path="products/:id/edit"
-          element={
-            <PlaceholderPage
-              title="Editar producto"
-              description="La edición completa de productos estará disponible muy pronto."
-              backTo="/admin/products"
-              backLabel="Volver a productos"
-            />
-          }
-        />
+        <Route path="products/new" element={<ProductForm />} />
+        <Route path="products/:id/edit" element={<ProductForm />} />
 
         <Route
           path="categories"
