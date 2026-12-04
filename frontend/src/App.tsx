@@ -1,16 +1,32 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
+import {
+  AccountLayout,
+  AdminShell,
+  CheckoutShell,
+  StorefrontShell,
+} from './components/layout'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
+import OrderDetail from './pages/OrderDetail'
+import ReturnRequest from './pages/ReturnRequest'
+import Returns from './pages/Returns'
+import AccountSupport from './pages/AccountSupport'
+import Wishlist from './pages/Wishlist'
+import Support from './pages/Support'
 import Profile from './pages/Profile'
-import AdminLayout from './pages/admin/AdminLayout'
+import Addresses from './pages/Addresses'
+import AddressForm from './pages/AddressForm'
+import NotFound from './pages/NotFound'
+import PlaceholderPage from './pages/PlaceholderPage'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
@@ -20,74 +36,219 @@ import AdminCatalogs from './pages/admin/AdminCatalogs'
 
 export default function App() {
   return (
-    <div className="min-h-screen">
-      <Navbar />
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/catalog" element={<Catalog />} />
-          <Route path="/product/:id" element={<ProductDetail />} />
+    <Routes>
+      {/* Tienda */}
+      <Route element={<StorefrontShell />}>
+        <Route index element={<Home />} />
+        <Route path="catalog" element={<Catalog />} />
+        <Route path="catalog/:tipo" element={<Catalog />} />
+        <Route path="product/:id" element={<ProductDetail />} />
 
-          <Route
-            path="/cart"
-            element={
-              <ProtectedRoute>
-                <Cart />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/checkout"
-            element={
-              <ProtectedRoute>
-                <Checkout />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/orders"
-            element={
-              <ProtectedRoute>
-                <Orders />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
+        <Route path="cart" element={<Cart />} />
 
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute role="admin">
-                <AdminLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<AdminDashboard />} />
-            <Route path="products" element={<AdminProducts />} />
-            <Route path="orders" element={<AdminOrders />} />
-            <Route path="returns" element={<AdminReturns estado="Devuelta" />} />
-            <Route
-              path="cancellations"
-              element={<AdminReturns estado="Cancelada" />}
-            />
-            <Route path="users" element={<AdminUsers />} />
-            <Route
-              path="catalogs"
-              element={<Navigate to="/admin/catalogs/tipos-producto" replace />}
-            />
-            <Route path="catalogs/:catalog" element={<AdminCatalogs />} />
+        <Route path="support" element={<Support />} />
+
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
+
+        {/* Redirecciones de rutas antiguas */}
+        <Route
+          path="profile"
+          element={<Navigate to="/account/profile" replace />}
+        />
+        <Route
+          path="orders"
+          element={<Navigate to="/account/orders" replace />}
+        />
+
+        {/* Cuenta */}
+        <Route
+          path="account"
+          element={
+            <ProtectedRoute>
+              <AccountLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="/account/profile" replace />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="addresses" element={<Addresses />} />
+          <Route path="addresses/new" element={<AddressForm />} />
+          <Route path="addresses/:id/edit" element={<AddressForm />} />
+          <Route path="orders">
+            <Route index element={<Orders />} />
+            <Route path=":id" element={<OrderDetail />} />
+            <Route path=":id/return" element={<ReturnRequest />} />
           </Route>
-        </Routes>
-      </main>
-    </div>
+          <Route path="returns" element={<Returns />} />
+          <Route path="wishlist" element={<Wishlist />} />
+          <Route path="support" element={<AccountSupport />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+
+      {/* Checkout */}
+      <Route
+        path="checkout"
+        element={
+          <ProtectedRoute>
+            <CheckoutShell />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Checkout />} />
+        <Route
+          path="success/:id"
+          element={
+            <PlaceholderPage
+              title="Pedido confirmado"
+              description="La confirmación con el número de pedido y los siguientes pasos estará disponible muy pronto."
+              backTo="/catalog"
+              backLabel="Seguir comprando"
+            />
+          }
+        />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+
+      {/* Administración */}
+      <Route
+        path="admin"
+        element={
+          <ProtectedRoute role="admin">
+            <AdminShell />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+
+        <Route path="products" element={<AdminProducts />} />
+        <Route
+          path="products/new"
+          element={
+            <PlaceholderPage
+              title="Nuevo producto"
+              description="El formulario completo para dar de alta productos estará disponible muy pronto."
+              backTo="/admin/products"
+              backLabel="Volver a productos"
+            />
+          }
+        />
+        <Route
+          path="products/:id/edit"
+          element={
+            <PlaceholderPage
+              title="Editar producto"
+              description="La edición completa de productos estará disponible muy pronto."
+              backTo="/admin/products"
+              backLabel="Volver a productos"
+            />
+          }
+        />
+
+        <Route
+          path="categories"
+          element={<Navigate to="/admin/catalogs/tipos-producto" replace />}
+        />
+        <Route
+          path="inventory"
+          element={
+            <PlaceholderPage
+              title="Inventario"
+              description="La tabla de stock y mínimos estará disponible muy pronto."
+              backTo="/admin/products"
+              backLabel="Volver a productos"
+            />
+          }
+        />
+
+        <Route path="orders" element={<AdminOrders />} />
+        <Route
+          path="orders/:id"
+          element={
+            <PlaceholderPage
+              title="Detalle del pedido"
+              description="El detalle administrativo del pedido estará disponible muy pronto."
+              backTo="/admin/orders"
+              backLabel="Volver a pedidos"
+            />
+          }
+        />
+
+        <Route path="returns" element={<AdminReturns estado="Devuelta" />} />
+        <Route
+          path="cancellations"
+          element={<AdminReturns estado="Cancelada" />}
+        />
+
+        <Route
+          path="customers"
+          element={
+            <PlaceholderPage
+              title="Clientes"
+              description="El listado de clientes y sus compras estará disponible muy pronto."
+              backTo="/admin"
+              backLabel="Volver al resumen"
+            />
+          }
+        />
+        <Route path="users" element={<AdminUsers />} />
+        <Route
+          path="coupons"
+          element={
+            <PlaceholderPage
+              title="Cupones"
+              description="La gestión de cupones estará disponible muy pronto."
+              backTo="/admin"
+              backLabel="Volver al resumen"
+            />
+          }
+        />
+        <Route
+          path="promotions"
+          element={
+            <PlaceholderPage
+              title="Promociones"
+              description="La gestión de promociones estará disponible muy pronto."
+              backTo="/admin"
+              backLabel="Volver al resumen"
+            />
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <PlaceholderPage
+              title="Reportes"
+              description="Los indicadores de ventas y productos destacados estarán disponibles muy pronto."
+              backTo="/admin"
+              backLabel="Volver al resumen"
+            />
+          }
+        />
+        <Route
+          path="support"
+          element={
+            <PlaceholderPage
+              title="Bandeja de soporte"
+              description="La atención de solicitudes de soporte estará disponible muy pronto."
+              backTo="/admin"
+              backLabel="Volver al resumen"
+            />
+          }
+        />
+
+        <Route
+          path="catalogs"
+          element={<Navigate to="/admin/catalogs/tipos-producto" replace />}
+        />
+        <Route path="catalogs/:catalog" element={<AdminCatalogs />} />
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
   )
 }

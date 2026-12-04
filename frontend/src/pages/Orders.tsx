@@ -1,22 +1,84 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import {
+  CalendarDays,
+  ChevronRight,
+  Package,
+  PackageCheck,
+  RotateCcw,
+  ShoppingBag,
+  XCircle,
+} from 'lucide-react'
 import { api } from '../services/api'
+import { useToast } from '../context/ToastContext'
 import type { Order } from '../types'
+import { cn } from '../utils/cn'
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Price,
+  Skeleton,
+  formatCurrency,
+} from '../components/ui'
+import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
+import {
+  canCancelOrder,
+  canReturnOrder,
+  formatOrderDate,
+  formatOrderNumber,
+  getOrderStatus,
+} from '../utils/orders'
 
-const statusColors: Record<string, string> = {
-  Pendiente: 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-300',
-  Pagada: 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300',
-  Enviada: 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300',
-  Entregada: 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300',
-  Cancelada: 'bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300',
-  Devuelta: 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200',
+function readApiError(error: unknown, fallback: string): string {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = (
+      error as {
+        response?: { data?: { error?: string; message?: string } }
+      }
+    ).response
+    return response?.data?.error ?? response?.data?.message ?? fallback
+  }
+
+  return fallback
+}
+
+function OrdersSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden="true">
+      {Array.from({ length: 3 }, (_, index) => (
+        <Card key={index} padding="none" className="overflow-hidden">
+          <div className="flex items-center justify-between gap-4 border-b border-line bg-sand/30 px-5 py-4">
+            <div className="flex items-center gap-3">
+              <Skeleton variant="circle" className="h-11 w-11" />
+              <div className="space-y-2">
+                <Skeleton variant="text" className="h-3 w-20" />
+                <Skeleton variant="text" className="h-5 w-36" />
+              </div>
+            </div>
+            <Skeleton className="h-6 w-24 rounded-full" />
+          </div>
+          <div className="space-y-4 p-5">
+            <Skeleton variant="text" className="w-2/3" />
+            <Skeleton className="h-16 w-full rounded-control" />
+            <Skeleton className="h-16 w-full rounded-control" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  )
 }
 
 export default function Orders() {
+  const toast = useToast()
   const queryClient = useQueryClient()
-  const [error, setError] = useState('')
+  const [orderToCancel, setOrderToCancel] = useState<Order | null>(null)
 
-  const { data, isLoading, isError } = useQuery({
+  const ordersQuery = useQuery({
     queryKey: ['orders'],
     queryFn: async () => {
       const res = await api.get<Order[]>('/orders')
@@ -24,96 +86,309 @@ export default function Orders() {
     },
   })
 
-  const action = useMutation({
-    mutationFn: async ({ id, type }: { id: number; type: 'cancel' | 'return' }) => {
-      await api.post(`/orders/${id}/${type}`)
+  const cancelOrder = useMutation({
+    mutationFn: async (order: Order) => {
+      await api.post(`/orders/${order.id_venta}/cancel`)
+      return order
     },
     onSuccess: () => {
-      setError('')
+      setOrderToCancel(null)
       queryClient.invalidateQueries({ queryKey: ['orders'] })
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success(
+        'Pedido cancelado',
+        'El pedido se canceló correctamente.',
+      )
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo completar la acción')
+    onError: (error: unknown) => {
+      setOrderToCancel(null)
+      toast.error(
+        'No pudimos cancelar el pedido',
+        readApiError(error, 'Intenta nuevamente en unos momentos.'),
+      )
     },
   })
 
-  if (isLoading) return <p className="p-8 text-gray-500 dark:text-gray-400">Cargando pedidos...</p>
-  if (isError) return <p className="p-8 text-red-600 dark:text-red-400">No se pudieron cargar los pedidos.</p>
+  const orders = ordersQuery.data ?? []
 
   return (
-    <section className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-bold">Mis pedidos</h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-ink">
+            Mis pedidos
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            Revisa el estado, los productos y el total de cada compra.
+          </p>
+        </div>
 
-      {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {orders.length > 0 && (
+          <p className="text-sm text-ink-muted">
+            {orders.length === 1
+              ? '1 pedido registrado'
+              : `${orders.length} pedidos registrados`}
+          </p>
+        )}
+      </div>
 
-      {(!data || data.length === 0) && (
-        <p className="mt-4 text-gray-600 dark:text-gray-300">Aún no tienes pedidos.</p>
+      {ordersQuery.isLoading && <OrdersSkeleton />}
+
+      {ordersQuery.isError && (
+        <ErrorState
+          title="No pudimos cargar tus pedidos"
+          description="Revisa tu conexión y vuelve a intentarlo."
+          onRetry={() => ordersQuery.refetch()}
+        />
       )}
 
-      <div className="mt-6 space-y-4">
-        {data?.map((order) => {
-          const status = order.estado_venta?.nombre_estado ?? 'Desconocido'
-          const canCancel = status === 'Pendiente' || status === 'Pagada'
-          const canReturn = status === 'Entregada'
+      {!ordersQuery.isLoading &&
+        !ordersQuery.isError &&
+        orders.length === 0 && (
+          <EmptyState
+            icon={<ShoppingBag className="h-6 w-6" aria-hidden="true" />}
+            title="Aún no tienes pedidos"
+            description="Cuando compres tu primera gorra, aquí podrás seguir el estado de tu pedido."
+            action={
+              <Link
+                to="/catalog"
+                className={cn(
+                  buttonBaseClasses,
+                  buttonVariantClasses.primary,
+                  'h-10 px-4 text-sm',
+                )}
+              >
+                Explorar catálogo
+              </Link>
+            }
+          />
+        )}
 
-          return (
-            <article key={order.id_venta} className="rounded-lg bg-white dark:bg-gray-800 p-5 shadow">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-semibold">Pedido #{order.id_venta}</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {new Date(order.fecha_creacion).toLocaleString()}
-                  </p>
+      {orders.length > 0 && (
+        <div className="space-y-4">
+          {orders.map((order) => {
+            const statusName = order.estado_venta?.nombre_estado ?? ''
+            const status = getOrderStatus(statusName)
+            const canCancel = canCancelOrder(statusName)
+            const canReturn = canReturnOrder(statusName)
+            const details = order.venta_detalle ?? []
+            const visibleDetails = details.slice(0, 3)
+            const remaining = details.length - visibleDetails.length
+            const createdAt = formatOrderDate(order.fecha_creacion)
+            const isActingOnOrder =
+              cancelOrder.isPending &&
+              cancelOrder.variables?.id_venta === order.id_venta
+
+            return (
+              <Card key={order.id_venta} padding="none" className="overflow-hidden">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line bg-sand/30 px-5 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Package className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                        Pedido
+                      </p>
+                      <h3 className="truncate font-display text-lg font-bold text-ink">
+                        {formatOrderNumber(order)}
+                      </h3>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted">
+                        <CalendarDays
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>{createdAt.date}</span>
+                        {createdAt.time && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{createdAt.time}</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Badge variant={status.variant} size="md">
+                    {status.label}
+                  </Badge>
                 </div>
-                <span
-                  className={`rounded px-3 py-1 text-sm ${
-                    statusColors[status] ?? 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
-                  }`}
-                >
-                  {status}
-                </span>
-              </div>
 
-              <ul className="mt-3 divide-y text-sm">
-                {(order.venta_detalle ?? []).map((detail) => (
-                  <li key={detail.id_venta_detalle} className="flex justify-between py-2">
-                    <span>
-                      {detail.producto?.nombre_producto ?? `Producto #${detail.id_producto}`} x{' '}
-                      {detail.cantidad}
-                    </span>
-                    <span>${detail.subtotal.toFixed(2)}</span>
-                  </li>
-                ))}
-              </ul>
+                <div className="px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm leading-relaxed text-ink-muted">
+                      {status.description}
+                    </p>
+                    <p className="text-xs font-medium text-ink-muted">
+                      {details.length === 1
+                        ? '1 producto'
+                        : `${details.length} productos`}
+                    </p>
+                  </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="font-bold">Total: ${order.total_venta.toFixed(2)}</p>
-                <div className="flex gap-2">
-                  {canCancel && (
-                    <button
-                      onClick={() => action.mutate({ id: order.id_venta, type: 'cancel' })}
-                      disabled={action.isPending}
-                      className="rounded border border-red-600 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"
-                    >
-                      Cancelar pedido
-                    </button>
-                  )}
-                  {canReturn && (
-                    <button
-                      onClick={() => action.mutate({ id: order.id_venta, type: 'return' })}
-                      disabled={action.isPending}
-                      className="rounded border border-gray-600 dark:border-gray-500 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
-                    >
-                      Devolver pedido
-                    </button>
+                  {details.length === 0 ? (
+                    <p className="mt-4 text-sm text-ink-muted">
+                      No hay productos registrados en este pedido.
+                    </p>
+                  ) : (
+                    <>
+                      <ul className="mt-4 divide-y divide-line">
+                        {visibleDetails.map((detail) => {
+                          const name =
+                            detail.producto?.nombre_producto ??
+                            `Producto #${detail.id_producto}`
+
+                          return (
+                            <li
+                              key={detail.id_venta_detalle}
+                              className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                            >
+                              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-control border border-line bg-sand">
+                                {detail.producto?.imagen_url ? (
+                                  <img
+                                    src={detail.producto.imagen_url}
+                                    alt={name}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                    <Package
+                                      className="h-5 w-5"
+                                      aria-hidden="true"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <p className="line-clamp-2 text-sm font-medium text-ink">
+                                  {name}
+                                </p>
+                                <p className="mt-0.5 text-xs text-ink-muted">
+                                  Cantidad: {detail.cantidad}
+                                </p>
+                              </div>
+
+                              <p className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                                {formatCurrency(detail.subtotal)}
+                              </p>
+                            </li>
+                          )
+                        })}
+                      </ul>
+
+                      {remaining > 0 && (
+                        <p className="mt-3 text-xs font-medium text-ink-muted">
+                          y {remaining}{' '}
+                          {remaining === 1
+                            ? 'producto más'
+                            : 'productos más'}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
-              </div>
-            </article>
-          )
-        })}
-      </div>
-    </section>
+
+                <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line bg-sand/20 px-5 py-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                      Total del pedido
+                    </p>
+                    <Price amount={order.total_venta} size="lg" className="mt-1" />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canCancel && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={isActingOnOrder}
+                        disabled={cancelOrder.isPending}
+                        onClick={() => setOrderToCancel(order)}
+                        leftIcon={
+                          <XCircle
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                        }
+                        className="text-danger hover:bg-danger/10"
+                      >
+                        Cancelar pedido
+                      </Button>
+                    )}
+
+                    {canReturn && (
+                      <Link
+                        to={`/account/orders/${order.id_venta}/return`}
+                        className={cn(
+                          buttonBaseClasses,
+                          buttonVariantClasses.ghost,
+                          'h-9 px-3 text-sm',
+                        )}
+                      >
+                        <RotateCcw
+                          className="h-4 w-4"
+                          aria-hidden="true"
+                        />
+                        Solicitar devolución
+                      </Link>
+                    )}
+
+                    <Link
+                      to={`/account/orders/${order.id_venta}`}
+                      className={cn(
+                        buttonBaseClasses,
+                        buttonVariantClasses.secondary,
+                        'h-9 px-3 text-sm',
+                      )}
+                    >
+                      {status.variant === 'success' ? (
+                        <PackageCheck
+                          className="h-4 w-4"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Package className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      Ver detalle
+                      <ChevronRight
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(orderToCancel)}
+        onClose={() => {
+          if (!cancelOrder.isPending) setOrderToCancel(null)
+        }}
+        onConfirm={() => {
+          if (orderToCancel) {
+            cancelOrder.mutate(orderToCancel)
+          }
+        }}
+        title="Cancelar pedido"
+        message={
+          <>
+            ¿Seguro que quieres cancelar el pedido{' '}
+            <span className="font-semibold text-ink">
+              {orderToCancel ? formatOrderNumber(orderToCancel) : ''}
+            </span>
+            ? El pedido se marcará como cancelado y no podrá reactivarse.
+          </>
+        }
+        confirmLabel="Cancelar pedido"
+        cancelLabel="Conservar pedido"
+        loading={cancelOrder.isPending}
+      />
+    </div>
   )
 }

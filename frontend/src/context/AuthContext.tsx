@@ -17,11 +17,19 @@ export interface RegisterInput {
   fechaNacimiento?: string
 }
 
+export interface UpdateProfileInput {
+  nombre: string
+  primerApellido: string
+  segundoApellido?: string | null
+  fechaNacimiento?: string | null
+}
+
 interface AuthContextValue {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   register: (input: RegisterInput) => Promise<void>
+  updateProfile: (input: UpdateProfileInput) => Promise<void>
   logout: () => void
 }
 
@@ -62,6 +70,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user)
   }
 
+  async function updateProfile(input: UpdateProfileInput): Promise<void> {
+    const { data } = await api.patch<{ user: User }>(
+      '/account/profile',
+      input,
+    )
+    setUser(data.user)
+  }
+
   function logout(): void {
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
@@ -69,7 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, updateProfile, logout }}
+    >
       {children}
     </AuthContext.Provider>
   )
