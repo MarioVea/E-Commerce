@@ -28,7 +28,6 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  Price,
   Stepper,
   formatCurrency,
   type StepItem,
@@ -36,7 +35,7 @@ import {
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import {
   AddressStep,
-  CouponField,
+  CheckoutSummary,
   PaymentStep,
   ShippingStep,
   formatAddressSummary,
@@ -454,90 +453,16 @@ export default function Checkout() {
           </Card>
         </div>
 
-        <aside className="lg:sticky lg:top-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Resumen de tu bolsa</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="divide-y divide-line">
-                {items.map((item) => (
-                  <li
-                    key={item.id_producto_color}
-                    className="flex items-start justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0">
-                      <p className="line-clamp-1 font-medium text-ink">
-                        {item.nombre_producto}
-                      </p>
-                      <p className="text-xs text-ink-muted">
-                        {item.color ?? 'Color'} / {item.talla ?? 'Única'} ×{' '}
-                        {item.cantidad}
-                      </p>
-                    </div>
-                    <span className="shrink-0 font-medium text-ink tabular-nums">
-                      {formatCurrency(item.precio * item.cantidad)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="border-t border-line pt-4">
-                <CouponField
-                  items={items}
-                  appliedCoupon={appliedCoupon}
-                  onApplyCoupon={setAppliedCoupon}
-                  onRemoveCoupon={() => setAppliedCoupon(null)}
-                />
-              </div>
-
-              <div className="space-y-2 border-t border-line pt-4">
-                <div className="flex items-center justify-between gap-4 text-sm">
-                  <span className="text-ink-muted">
-                    Subtotal ({count} {count === 1 ? 'artículo' : 'artículos'})
-                  </span>
-                  <span className="font-medium text-ink tabular-nums">
-                    {formatCurrency(total)}
-                  </span>
-                </div>
-                {appliedCoupon && (
-                  <div className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-success">
-                      Cupón ({appliedCoupon.cupon.codigo})
-                    </span>
-                    <span className="font-medium text-success tabular-nums">
-                      -{formatCurrency(appliedCoupon.descuento)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between gap-4 text-sm">
-                  <span className="text-ink-muted">Envío</span>
-                  <span className="font-medium text-ink tabular-nums">
-                    {selectedShipping
-                      ? selectedShipping.costo <= 0
-                        ? 'Gratis'
-                        : formatCurrency(selectedShipping.costo)
-                      : 'Por definir'}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
-                  <span className="font-display text-base font-semibold text-ink">
-                    Total estimado
-                  </span>
-                  <Price
-                    amount={Math.max(
-                      0,
-                      total -
-                        (appliedCoupon?.descuento ?? 0) +
-                        (selectedShipping?.costo ?? 0),
-                    )}
-                    size="lg"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </aside>
+        <CheckoutSummary
+          items={items}
+          itemCount={count}
+          fallbackSubtotal={total}
+          selectedAddress={selectedAddress}
+          selectedShipping={selectedShipping}
+          appliedCoupon={appliedCoupon}
+          onApplyCoupon={setAppliedCoupon}
+          onRemoveCoupon={() => setAppliedCoupon(null)}
+        />
       </div>
     </div>
   )

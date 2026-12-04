@@ -355,3 +355,49 @@ export interface CouponValidationResult {
   total: number
   monto_minimo: number
 }
+
+export interface OrderQuote {
+  items: Array<{
+    id_producto: number
+    id_producto_color: number
+    cantidad: number
+    precio: number
+    subtotal: number
+  }>
+  subtotal: number
+  descuento: number
+  base_impuesto: number
+  impuesto: {
+    id_impuesto: number
+    nombre: string
+    tasa: number
+    monto: number
+  } | null
+  costo_envio: number
+  total: number
+  cupon: {
+    codigo: string
+    descripcion: string | null
+    tipo_descuento: string
+    valor: number
+  } | null
+  promocion: {
+    id_promocion: number
+    nombre: string
+    descuento: number
+  } | null
+  metodo_envio: {
+    id_metodo_envio: number
+    nombre: string
+    dias_estimados: number | null
+  } | null
+  direccion: {
+    id_direccion: number
+    destinatario: string
+    direccion: string
+    ciudad: string
+    provincia: string | null
+    codigo_postal: string
+    pais: string
+  } | null
+}
