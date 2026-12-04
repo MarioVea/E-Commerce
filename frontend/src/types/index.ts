@@ -356,6 +356,21 @@ export interface CouponValidationResult {
   monto_minimo: number
 }
 
+export interface OrderConfirmation {
+  mensaje: string
+  numero_pedido: string
+  fecha_confirmacion: string
+  resumen: {
+    articulos: number
+    subtotal: number
+    descuento: number
+    costo_envio: number
+    impuestos: number
+    total: number
+  }
+  pedido: Order
+}
+
 export interface OrderQuote {
   items: Array<{
     id_producto: number

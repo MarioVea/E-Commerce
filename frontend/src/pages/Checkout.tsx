@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -16,6 +17,7 @@ import { useToast } from '../context/ToastContext'
 import type {
   Address,
   CouponValidationResult,
+  OrderConfirmation,
   PaymentMethod,
   ShippingMethod,
 } from '../types'
@@ -84,6 +86,7 @@ export default function Checkout() {
   const { items, count, total, clear } = useCart()
   const toast = useToast()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [currentStep, setCurrentStep] = useState(0)
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null)
@@ -159,7 +162,7 @@ export default function Checkout() {
     setLoading(true)
 
     try {
-      await api.post('/orders', {
+      const response = await api.post<OrderConfirmation>('/orders', {
         items: items.map((item) => ({
           id_producto_color: item.id_producto_color,
           cantidad: item.cantidad,
@@ -169,12 +172,20 @@ export default function Checkout() {
         id_metodo_envio: selectedShipping.id_metodo_envio,
         id_metodo_pago: selectedPayment.id_metodo_pago,
       })
+
+      const confirmation = response.data
+
       clear()
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+      queryClient.invalidateQueries({ queryKey: ['products'] })
       toast.success(
         'Pedido confirmado',
-        'Tu compra se registró correctamente.',
+        `Tu compra ${confirmation.numero_pedido} se registró correctamente.`,
       )
-      navigate('/account/orders')
+      navigate(`/checkout/success/${confirmation.pedido.id_venta}`, {
+        replace: true,
+        state: { confirmation },
+      })
     } catch (err: unknown) {
       setError(readApiError(err))
     } finally {

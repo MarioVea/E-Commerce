@@ -15,6 +15,7 @@ import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
+import CheckoutSuccess from './pages/CheckoutSuccess'
 import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
 import ReturnRequest from './pages/ReturnRequest'
@@ -100,17 +101,7 @@ export default function App() {
         }
       >
         <Route index element={<Checkout />} />
-        <Route
-          path="success/:id"
-          element={
-            <PlaceholderPage
-              title="Pedido confirmado"
-              description="La confirmación con el número de pedido y los siguientes pasos estará disponible muy pronto."
-              backTo="/catalog"
-              backLabel="Seguir comprando"
-            />
-          }
-        />
+        <Route path="success/:id" element={<CheckoutSuccess />} />
         <Route path="*" element={<NotFound />} />
       </Route>
 
