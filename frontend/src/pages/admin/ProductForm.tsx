@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
-  ImagePlus,
   Info,
-  Package,
+  Layers,
   Save,
   Tag,
 } from 'lucide-react'
@@ -32,32 +31,47 @@ import {
   formatCurrency,
 } from '../../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/buttonStyles'
+import {
+  ProductVariantsEditor,
+  type VariantDraft,
+  type VariantDraftErrors,
+} from '../../components/admin/ProductVariantsEditor'
+import { ProductImageEditor } from '../../components/admin/ProductImageEditor'
 
 interface ProductFormState {
   nombre_producto: string
   descripcion_producto: string
   id_tipo: string
-  id_color: string
-  id_talla: string
-  precio_compra: string
-  precio_venta: string
-  stock: string
   activo: boolean
+  variantes: VariantDraft[]
+}
+
+type FormErrors = Partial<
+  Record<'nombre_producto' | 'id_tipo', string>
+>
+
+let variantCounter = 0
+
+function createVariantDraft(overrides: Partial<VariantDraft> = {}): VariantDraft {
+  variantCounter += 1
+  return {
+    key: `variante-${variantCounter}`,
+    id_color: '',
+    id_talla: '',
+    precio_compra: '',
+    precio_venta: '',
+    stock: '',
+    ...overrides,
+  }
 }
 
 const EMPTY_FORM: ProductFormState = {
   nombre_producto: '',
   descripcion_producto: '',
   id_tipo: '',
-  id_color: '',
-  id_talla: '',
-  precio_compra: '',
-  precio_venta: '',
-  stock: '',
   activo: true,
+  variantes: [],
 }
-
-type FormErrors = Partial<Record<keyof ProductFormState, string>>
 
 function readApiError(error: unknown): string {
   const fallback = 'No pudimos guardar el producto. Intenta de nuevo.'
@@ -84,9 +98,9 @@ function ProductFormSkeleton() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <Skeleton className="h-72 rounded-card" />
-          <Skeleton className="h-64 rounded-card" />
+          <Skeleton className="h-96 rounded-card" />
         </div>
-        <Skeleton className="h-80 rounded-card" />
+        <Skeleton className="h-96 rounded-card" />
       </div>
     </div>
   )
@@ -101,10 +115,17 @@ export default function ProductForm() {
   const productId = Number(id)
   const isValidId = !isEditing || (Number.isInteger(productId) && productId > 0)
 
-  const [form, setForm] = useState<ProductFormState>({ ...EMPTY_FORM })
+  const [form, setForm] = useState<ProductFormState>({
+    ...EMPTY_FORM,
+    variantes: [],
+  })
   const [imagen, setImagen] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [removeImage, setRemoveImage] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
+  const [variantErrors, setVariantErrors] = useState<
+    Record<string, VariantDraftErrors>
+  >({})
   const [submitError, setSubmitError] = useState('')
 
   const productQuery = useQuery({
@@ -144,18 +165,22 @@ export default function ProductForm() {
     if (!isEditing || !productQuery.data) return
 
     const product = productQuery.data
-    const variant = product.variantes[0]
 
     setForm({
       nombre_producto: product.nombre_producto,
       descripcion_producto: product.descripcion_producto ?? '',
       id_tipo: String(product.id_tipo),
-      id_color: variant ? String(variant.id_color) : '',
-      id_talla: variant ? String(variant.id_talla) : '',
-      precio_compra: variant ? String(variant.precio_compra) : '',
-      precio_venta: variant ? String(variant.precio_venta) : '',
-      stock: variant ? String(variant.stock) : '',
       activo: product.activo,
+      variantes: product.variantes.map((variant) =>
+        createVariantDraft({
+          id_producto_color: variant.id_producto_color,
+          id_color: String(variant.id_color),
+          id_talla: String(variant.id_talla),
+          precio_compra: String(variant.precio_compra),
+          precio_venta: String(variant.precio_venta),
+          stock: String(variant.stock),
+        }),
+      ),
     })
   }, [isEditing, productQuery.data])
 
@@ -164,23 +189,39 @@ export default function ProductForm() {
 
     setForm((current) => {
       const next = { ...current }
+
       if (!next.id_tipo && tiposQuery.data?.[0]) {
         next.id_tipo = String(tiposQuery.data[0].id_tipo)
       }
-      if (!next.id_color && coloresQuery.data?.[0]) {
-        next.id_color = String(coloresQuery.data[0].id_color)
+
+      const defaultColor = coloresQuery.data?.[0]
+        ? String(coloresQuery.data[0].id_color)
+        : ''
+      const defaultTalla = tallasQuery.data?.[0]
+        ? String(tallasQuery.data[0].id_talla)
+        : ''
+
+      if (next.variantes.length === 0) {
+        next.variantes = [
+          createVariantDraft({
+            id_color: defaultColor,
+            id_talla: defaultTalla,
+          }),
+        ]
+      } else {
+        next.variantes = next.variantes.map((variant, index) => {
+          if (index !== 0) return variant
+          return {
+            ...variant,
+            id_color: variant.id_color || defaultColor,
+            id_talla: variant.id_talla || defaultTalla,
+          }
+        })
       }
-      if (!next.id_talla && tallasQuery.data?.[0]) {
-        next.id_talla = String(tallasQuery.data[0].id_talla)
-      }
+
       return next
     })
-  }, [
-    isEditing,
-    tiposQuery.data,
-    coloresQuery.data,
-    tallasQuery.data,
-  ])
+  }, [isEditing, tiposQuery.data, coloresQuery.data, tallasQuery.data])
 
   useEffect(() => {
     if (!imagen) {
@@ -193,35 +234,65 @@ export default function ProductForm() {
     return () => URL.revokeObjectURL(url)
   }, [imagen])
 
-  const variant = productQuery.data?.variantes[0]
-  const hasVariant = Boolean(variant) || !isEditing
-  const previewImage = imagePreview ?? productQuery.data?.imagen_url ?? null
-
-  const precioCompra = Number(form.precio_compra) || 0
-  const precioVenta = Number(form.precio_venta) || 0
-  const margenGanancia = useMemo(
-    () =>
-      precioVenta > 0
-        ? ((precioVenta - precioCompra) / precioVenta) * 100
-        : null,
-    [precioCompra, precioVenta],
-  )
-
+  const previewVariant = form.variantes[0]
+  const precioVenta = Number(previewVariant?.precio_venta) || 0
   const selectedTipo = (tiposQuery.data ?? []).find(
     (tipo) => String(tipo.id_tipo) === form.id_tipo,
   )
+  const existingImage = productQuery.data?.imagen_url ?? null
+  const previewImage = removeImage
+    ? null
+    : imagePreview ?? existingImage
 
-  function updateField<K extends keyof ProductFormState>(
+  function updateField<K extends keyof FormErrors>(
     key: K,
-    value: ProductFormState[K],
+    value: ProductFormState['nombre_producto' | 'id_tipo'],
   ) {
     setForm((current) => ({ ...current, [key]: value }))
     setErrors((current) => ({ ...current, [key]: undefined }))
     setSubmitError('')
   }
 
+  function updateVariant(
+    key: string,
+    field: Exclude<keyof VariantDraft, 'key' | 'id_producto_color'>,
+    value: string,
+  ) {
+    setForm((current) => ({
+      ...current,
+      variantes: current.variantes.map((variant) =>
+        variant.key === key ? { ...variant, [field]: value } : variant,
+      ),
+    }))
+    setVariantErrors((current) => ({
+      ...current,
+      [key]: { ...current[key], [field]: undefined },
+    }))
+    setSubmitError('')
+  }
+
+  function addVariant() {
+    setForm((current) => ({
+      ...current,
+      variantes: [...current.variantes, createVariantDraft()],
+    }))
+  }
+
+  function removeVariant(key: string) {
+    setForm((current) => ({
+      ...current,
+      variantes: current.variantes.filter((variant) => variant.key !== key),
+    }))
+    setVariantErrors((current) => {
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
   function validate(): boolean {
     const nextErrors: FormErrors = {}
+    const nextVariantErrors: Record<string, VariantDraftErrors> = {}
 
     if (form.nombre_producto.trim().length < 2) {
       nextErrors.nombre_producto = 'Escribe un nombre de al menos 2 caracteres.'
@@ -229,23 +300,71 @@ export default function ProductForm() {
     if (!form.id_tipo) {
       nextErrors.id_tipo = 'Selecciona un tipo de producto.'
     }
-    if (hasVariant) {
-      if (!form.id_color) nextErrors.id_color = 'Selecciona un color.'
-      if (!form.id_talla) nextErrors.id_talla = 'Selecciona una talla.'
-      if (!form.precio_venta || precioVenta <= 0) {
-        nextErrors.precio_venta = 'Indica un precio de venta mayor a cero.'
+
+    if (!isEditing && form.variantes.length === 0) {
+      setSubmitError('Agrega al menos una variante al producto.')
+    }
+
+    const combinations = new Set<string>()
+
+    for (const variant of form.variantes) {
+      const variantError: VariantDraftErrors = {}
+      const combination = `${variant.id_color}-${variant.id_talla}`
+
+      if (!variant.id_color) {
+        variantError.id_color = 'Selecciona un color.'
       }
-      if (precioCompra < 0) {
-        nextErrors.precio_compra = 'El precio de compra no puede ser negativo.'
+      if (!variant.id_talla) {
+        variantError.id_talla = 'Selecciona una talla.'
       }
-      const stock = Number(form.stock)
-      if (form.stock !== '' && (!Number.isInteger(stock) || stock < 0)) {
-        nextErrors.stock = 'El stock debe ser un entero mayor o igual a cero.'
+      if (variant.id_color && variant.id_talla) {
+        if (combinations.has(combination)) {
+          variantError.id_talla = 'Esta combinación de color y talla ya existe.'
+        } else {
+          combinations.add(combination)
+        }
+      }
+
+      const purchase = Number(variant.precio_compra)
+      const sale = Number(variant.precio_venta)
+      const stock = Number(variant.stock)
+
+      if (variant.precio_compra !== '' && (Number.isNaN(purchase) || purchase < 0)) {
+        variantError.precio_compra =
+          'El precio de compra no puede ser negativo.'
+      }
+      if (!variant.precio_venta || Number.isNaN(sale) || sale <= 0) {
+        variantError.precio_venta = 'Indica un precio de venta mayor a cero.'
+      }
+      if (
+        variant.stock !== '' &&
+        (Number.isNaN(stock) || !Number.isInteger(stock) || stock < 0)
+      ) {
+        variantError.stock = 'El stock debe ser un entero mayor o igual a cero.'
+      }
+
+      if (Object.keys(variantError).length > 0) {
+        nextVariantErrors[variant.key] = variantError
       }
     }
 
     setErrors(nextErrors)
-    return Object.keys(nextErrors).length === 0
+    setVariantErrors(nextVariantErrors)
+
+    return (
+      Object.keys(nextErrors).length === 0 &&
+      Object.keys(nextVariantErrors).length === 0
+    )
+  }
+
+  function variantPayload(variant: VariantDraft) {
+    return {
+      id_color: Number(variant.id_color),
+      id_talla: Number(variant.id_talla),
+      precio_compra: Number(variant.precio_compra) || 0,
+      precio_venta: Number(variant.precio_venta) || 0,
+      stock: Number(variant.stock) || 0,
+    }
   }
 
   const saveProduct = useMutation({
@@ -256,25 +375,25 @@ export default function ProductForm() {
           descripcion_producto: form.descripcion_producto.trim(),
           id_tipo: Number(form.id_tipo),
           activo: form.activo,
-          ...(variant
-            ? {
-                variante: {
-                  id_producto_color: variant.id_producto_color,
-                  id_color: Number(form.id_color),
-                  id_talla: Number(form.id_talla),
-                  precio_compra: precioCompra,
-                  precio_venta: precioVenta,
-                  stock: Number(form.stock) || 0,
-                },
-              }
-            : {}),
+          ...(removeImage ? { imagen_url: null } : {}),
         })
+
+        for (const variant of form.variantes) {
+          if (!variant.id_producto_color) continue
+          await api.put(`/admin/products/${productId}`, {
+            variante: {
+              id_producto_color: variant.id_producto_color,
+              ...variantPayload(variant),
+            },
+          })
+        }
 
         if (imagen) {
           const data = new FormData()
           data.append('imagen', imagen)
           await api.post(`/admin/products/${productId}/image`, data)
         }
+
         return productId
       }
 
@@ -282,11 +401,10 @@ export default function ProductForm() {
       data.append('nombre_producto', form.nombre_producto.trim())
       data.append('descripcion_producto', form.descripcion_producto.trim())
       data.append('id_tipo', form.id_tipo)
-      data.append('id_color', form.id_color)
-      data.append('id_talla', form.id_talla)
-      data.append('precio_compra', String(precioCompra))
-      data.append('precio_venta', String(precioVenta))
-      data.append('stock', form.stock || '0')
+      data.append(
+        'variantes',
+        JSON.stringify(form.variantes.map((variant) => variantPayload(variant))),
+      )
       if (imagen) data.append('imagen', imagen)
 
       const response = await api.post<Product>('/admin/products', data)
@@ -298,7 +416,9 @@ export default function ProductForm() {
       queryClient.invalidateQueries({ queryKey: ['products'] })
       toast.success(
         isEditing ? 'Producto actualizado' : 'Producto creado',
-        'Los cambios del catálogo se guardaron correctamente.',
+        isEditing
+          ? 'Se guardaron los cambios del producto y sus variantes.'
+          : 'El producto y sus variantes se publicaron correctamente.',
       )
       navigate('/admin/products')
     },
@@ -381,7 +501,7 @@ export default function ProductForm() {
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
             {isEditing
-              ? 'Actualiza la información, el precio y la variante principal del producto.'
+              ? 'Actualiza la información, las variantes y las imágenes del producto.'
               : 'Completa la información básica para publicar una nueva gorra en el catálogo.'}
           </p>
         </div>
@@ -462,14 +582,22 @@ export default function ProductForm() {
 
                 <Field
                   label="Estado"
-                  hint="Los productos inactivos no se muestran en la tienda."
+                  hint={
+                    isEditing
+                      ? 'Los productos inactivos no se muestran en la tienda.'
+                      : 'El producto se publica activo al crearse.'
+                  }
                 >
                   <div className="flex h-10 items-center rounded-control border border-line bg-cream px-3.5">
                     <Checkbox
                       id="activo"
                       checked={form.activo}
+                      disabled={!isEditing}
                       onChange={(event) =>
-                        updateField('activo', event.target.checked)
+                        setForm((current) => ({
+                          ...current,
+                          activo: event.target.checked,
+                        }))
                       }
                       label={form.activo ? 'Activo en la tienda' : 'Inactivo'}
                     />
@@ -486,7 +614,10 @@ export default function ProductForm() {
                   id="descripcion_producto"
                   value={form.descripcion_producto}
                   onChange={(event) =>
-                    updateField('descripcion_producto', event.target.value)
+                    setForm((current) => ({
+                      ...current,
+                      descripcion_producto: event.target.value,
+                    }))
                   }
                   placeholder="Describe materiales, estilo y detalles del producto."
                   rows={4}
@@ -499,165 +630,35 @@ export default function ProductForm() {
           <Card>
             <CardHeader className="items-start">
               <div>
-                <CardTitle>
-                  {isEditing ? 'Variante principal' : 'Primera variante'}
-                </CardTitle>
+                <CardTitle>Variantes</CardTitle>
                 <p className="mt-1 text-sm text-ink-muted">
-                  Color, talla, precio y stock inicial del producto.
+                  Color, talla, precios y stock de cada combinación.
                 </p>
               </div>
-              <Package className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Layers className="h-5 w-5 text-primary" aria-hidden="true" />
             </CardHeader>
 
             <CardContent className="space-y-4">
-              {hasVariant ? (
-                <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field
-                      label="Color"
-                      htmlFor="id_color"
-                      required
-                      error={errors.id_color}
-                    >
-                      <Select
-                        id="id_color"
-                        value={form.id_color}
-                        onChange={(event) =>
-                          updateField('id_color', event.target.value)
-                        }
-                        error={Boolean(errors.id_color)}
-                      >
-                        <option value="">Selecciona un color</option>
-                        {(coloresQuery.data ?? []).map((color) => (
-                          <option key={color.id_color} value={color.id_color}>
-                            {color.nombre_color}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
+              <ProductVariantsEditor
+                variants={form.variantes}
+                colors={coloresQuery.data ?? []}
+                sizes={tallasQuery.data ?? []}
+                errors={variantErrors}
+                canAdd={!isEditing}
+                canRemove={!isEditing}
+                onChange={updateVariant}
+                onAdd={addVariant}
+                onRemove={removeVariant}
+              />
 
-                    <Field
-                      label="Talla"
-                      htmlFor="id_talla"
-                      required
-                      error={errors.id_talla}
-                    >
-                      <Select
-                        id="id_talla"
-                        value={form.id_talla}
-                        onChange={(event) =>
-                          updateField('id_talla', event.target.value)
-                        }
-                        error={Boolean(errors.id_talla)}
-                      >
-                        <option value="">Selecciona una talla</option>
-                        {(tallasQuery.data ?? []).map((talla) => (
-                          <option key={talla.id_talla} value={talla.id_talla}>
-                            {talla.clave_talla} — {talla.nombre_talla}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Field
-                      label="Precio de compra"
-                      htmlFor="precio_compra"
-                      error={errors.precio_compra}
-                    >
-                      <Input
-                        id="precio_compra"
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={form.precio_compra}
-                        onChange={(event) =>
-                          updateField('precio_compra', event.target.value)
-                        }
-                        error={Boolean(errors.precio_compra)}
-                        placeholder="0.00"
-                      />
-                    </Field>
-
-                    <Field
-                      label="Precio de venta"
-                      htmlFor="precio_venta"
-                      required
-                      error={errors.precio_venta}
-                    >
-                      <Input
-                        id="precio_venta"
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={form.precio_venta}
-                        onChange={(event) =>
-                          updateField('precio_venta', event.target.value)
-                        }
-                        error={Boolean(errors.precio_venta)}
-                        placeholder="0.00"
-                      />
-                    </Field>
-
-                    <Field
-                      label="Stock"
-                      htmlFor="stock"
-                      error={errors.stock}
-                    >
-                      <Input
-                        id="stock"
-                        type="number"
-                        min={0}
-                        step={1}
-                        value={form.stock}
-                        onChange={(event) =>
-                          updateField('stock', event.target.value)
-                        }
-                        error={Boolean(errors.stock)}
-                        placeholder="0"
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-sand/40 px-4 py-3">
-                    <div>
-                      <p className="text-sm font-medium text-ink">
-                        Margen de ganancia
-                      </p>
-                      <p className="text-xs text-ink-muted">
-                        (Precio de venta − precio de compra) / precio de venta.
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        'font-display text-lg font-bold tabular-nums',
-                        margenGanancia !== null && margenGanancia < 0
-                          ? 'text-danger'
-                          : 'text-success',
-                      )}
-                    >
-                      {margenGanancia !== null
-                        ? `${margenGanancia.toFixed(2)}%`
-                        : '—'}
-                    </span>
-                  </div>
-
-                  {isEditing && (
-                    <p className="flex items-start gap-2 rounded-control border border-line bg-cream px-3 py-2 text-xs text-ink-muted">
-                      <Info
-                        className="mt-0.5 h-4 w-4 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      Esta página administra la variante principal. Las
-                      variantes adicionales del producto se gestionan desde su
-                      editor de variantes.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-ink-muted">
-                  Este producto aún no tiene variantes registradas.
+              {isEditing && (
+                <p className="flex items-start gap-2 rounded-control border border-line bg-cream px-3 py-2 text-xs text-ink-muted">
+                  <Info
+                    className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  Puedes editar precios y stock de las variantes existentes. Las
+                  combinaciones nuevas se agregan al crear el producto.
                 </p>
               )}
             </CardContent>
@@ -668,44 +669,27 @@ export default function ProductForm() {
           <Card>
             <CardHeader className="items-start">
               <div>
-                <CardTitle>Vista previa</CardTitle>
+                <CardTitle>Imagen principal</CardTitle>
                 <p className="mt-1 text-sm text-ink-muted">
-                  Así se verá en el catálogo.
+                  Portada del producto en el catálogo.
                 </p>
               </div>
             </CardHeader>
 
             <CardContent className="space-y-4">
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-sand">
-                {previewImage ? (
-                  <img
-                    src={previewImage}
-                    alt={form.nombre_producto || 'Vista previa del producto'}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-muted">
-                    <ImagePlus className="h-8 w-8" aria-hidden="true" />
-                    <span className="text-xs">Sin imagen</span>
-                  </div>
-                )}
-              </div>
-
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-control border border-dashed border-line bg-canvas px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:border-primary/60 hover:bg-sand/50">
-                <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                {previewImage ? 'Cambiar imagen' : 'Agregar imagen'}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={(event) =>
-                    setImagen(event.target.files?.[0] ?? null)
-                  }
-                />
-              </label>
-              <p className="text-xs text-ink-muted">
-                Formatos permitidos: PNG, JPG o WEBP.
-              </p>
+              <ProductImageEditor
+                previewUrl={previewImage}
+                fileName={imagen?.name ?? null}
+                canRemove={Boolean(previewImage)}
+                onFileChange={(file) => {
+                  setImagen(file)
+                  setRemoveImage(false)
+                }}
+                onRemove={() => {
+                  setImagen(null)
+                  setRemoveImage(true)
+                }}
+              />
 
               <div className="space-y-2 border-t border-line pt-4">
                 <p className="line-clamp-2 text-sm font-semibold text-ink">
