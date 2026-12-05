@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  ArrowRightLeft,
   CalendarDays,
   Check,
   CreditCard,
@@ -16,9 +18,11 @@ import {
 import { api } from '../../services/api'
 import type { Order } from '../../types'
 import { cn } from '../../utils/cn'
+import { OrderStatusDialog } from '../../components/admin/OrderStatusDialog'
 import {
   Badge,
   Breadcrumbs,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -32,6 +36,7 @@ import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/but
 import {
   formatOrderDate,
   formatOrderNumber,
+  getNextOrderStatuses,
   getOrderStatus,
 } from '../../utils/orders'
 
@@ -90,6 +95,7 @@ export default function AdminOrderDetail() {
   const { id } = useParams<{ id: string }>()
   const orderId = Number(id)
   const isValidId = Number.isInteger(orderId) && orderId > 0
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
 
   const orderQuery = useQuery({
     queryKey: ['admin-order', orderId],
@@ -159,6 +165,7 @@ export default function AdminOrderDetail() {
   const order = orderQuery.data
   const statusName = order.estado_venta?.nombre_estado ?? null
   const status = getOrderStatus(statusName)
+  const canChangeStatus = getNextOrderStatuses(statusName).length > 0
   const createdAt = formatOrderDate(order.fecha_creacion)
   const details = order.venta_detalle ?? []
   const itemCount = details.reduce((sum, detail) => sum + detail.cantidad, 0)
@@ -236,6 +243,21 @@ export default function AdminOrderDetail() {
             <Badge variant={status.variant} size="md">
               {status.label}
             </Badge>
+            {canChangeStatus && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setStatusDialogOpen(true)}
+                leftIcon={
+                  <ArrowRightLeft
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                }
+              >
+                Cambiar estado
+              </Button>
+            )}
             <p className="max-w-xs text-xs text-ink-muted sm:text-right">
               {status.description}
             </p>
@@ -580,6 +602,11 @@ export default function AdminOrderDetail() {
           </Card>
         </aside>
       </div>
+
+      <OrderStatusDialog
+        order={statusDialogOpen ? order : null}
+        onClose={() => setStatusDialogOpen(false)}
+      />
     </section>
   )
 }

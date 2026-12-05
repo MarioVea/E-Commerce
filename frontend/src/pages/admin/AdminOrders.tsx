@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowRightLeft,
   CircleDollarSign,
   Eye,
   Package,
@@ -9,14 +10,13 @@ import {
   Truck,
 } from 'lucide-react'
 import { api } from '../../services/api'
-import { useToast } from '../../context/ToastContext'
 import type { Order } from '../../types'
 import { cn } from '../../utils/cn'
 import {
   formatOrderDate,
   formatOrderNumber,
+  getNextOrderStatuses,
   getOrderStatus,
-  ORDER_STATUS_META,
 } from '../../utils/orders'
 import {
   Badge,
@@ -24,11 +24,11 @@ import {
   Button,
   Card,
   EmptyState,
-  Select,
   Skeleton,
   formatCurrency,
 } from '../../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/buttonStyles'
+import { OrderStatusDialog } from '../../components/admin/OrderStatusDialog'
 import OrderFilters, {
   EMPTY_ORDER_FILTERS,
   filterOrders,
@@ -36,55 +36,15 @@ import OrderFilters, {
   type OrderFilterState,
 } from './OrderFilters'
 
-function readApiError(error: unknown, fallback: string): string {
-  if (typeof error === 'object' && error !== null && 'response' in error) {
-    const response = (
-      error as {
-        response?: { data?: { error?: string; message?: string } }
-      }
-    ).response
-    const message = response?.data?.error ?? response?.data?.message
-    if (message) return message
-  }
-
-  return fallback
-}
-
 export default function AdminOrders() {
-  const queryClient = useQueryClient()
-  const toast = useToast()
   const [filters, setFilters] = useState<OrderFilterState>(EMPTY_ORDER_FILTERS)
-  const [error, setError] = useState('')
+  const [statusTarget, setStatusTarget] = useState<Order | null>(null)
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-orders'],
     queryFn: async () => {
       const res = await api.get<Order[]>('/admin/orders')
       return res.data
-    },
-  })
-
-  const updateStatus = useMutation({
-    mutationFn: async ({ id, estado }: { id: number; estado: string }) => {
-      await api.patch(`/admin/orders/${id}/status`, { estado })
-    },
-    onSuccess: (_result, variables) => {
-      setError('')
-      queryClient.invalidateQueries({ queryKey: ['admin-orders'] })
-      queryClient.invalidateQueries({ queryKey: ['admin-returns'] })
-      queryClient.invalidateQueries({ queryKey: ['admin-stats'] })
-      toast.success(
-        'Estado actualizado',
-        `El pedido cambió a ${variables.estado}.`,
-      )
-    },
-    onError: (mutationError: unknown) => {
-      setError(
-        readApiError(
-          mutationError,
-          'No se pudo actualizar el estado del pedido.',
-        ),
-      )
     },
   })
 
@@ -188,15 +148,6 @@ export default function AdminOrders() {
 
       <OrderFilters value={filters} onChange={setFilters} />
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
-        >
-          {error}
-        </p>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-ink-muted" aria-live="polite">
           Mostrando {orders.length} de {allOrders.length} pedidos
@@ -281,8 +232,9 @@ export default function AdminOrders() {
                     (total, detail) => total + detail.cantidad,
                     0,
                   )
-                  const currentStatus =
-                    order.estado_venta?.nombre_estado ?? ''
+                  const canChangeStatus =
+                    getNextOrderStatuses(order.estado_venta?.nombre_estado)
+                      .length > 0
 
                   return (
                     <tr
@@ -329,31 +281,21 @@ export default function AdminOrders() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
-                          <Select
-                            uiSize="sm"
-                            value={currentStatus}
-                            onChange={(event) =>
-                              updateStatus.mutate({
-                                id: order.id_venta,
-                                estado: event.target.value,
-                              })
-                            }
-                            aria-label={`Cambiar estado del pedido ${formatOrderNumber(order)}`}
-                            disabled={updateStatus.isPending}
-                            className="w-36"
-                          >
-                            {currentStatus &&
-                              !(currentStatus in ORDER_STATUS_META) && (
-                                <option value={currentStatus}>
-                                  {currentStatus}
-                                </option>
-                              )}
-                            {Object.keys(ORDER_STATUS_META).map((estado) => (
-                              <option key={estado} value={estado}>
-                                {estado}
-                              </option>
-                            ))}
-                          </Select>
+                          {canChangeStatus && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setStatusTarget(order)}
+                              leftIcon={
+                                <ArrowRightLeft
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              }
+                            >
+                              Estado
+                            </Button>
+                          )}
 
                           <Link
                             to={`/admin/orders/${order.id_venta}`}
@@ -379,6 +321,11 @@ export default function AdminOrders() {
           </div>
         </Card>
       )}
+
+      <OrderStatusDialog
+        order={statusTarget}
+        onClose={() => setStatusTarget(null)}
+      />
     </section>
   )
 }
