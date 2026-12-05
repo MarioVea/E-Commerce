@@ -216,6 +216,24 @@ export interface CatalogItem {
   [key: string]: string | number | boolean | null
 }
 
+export interface InventoryItem {
+  id_inventario: number
+  id_producto_color: number
+  id_proveedor: number
+  stock: number
+  minimo: number
+  bajo_minimo: boolean
+  agotado: boolean
+  disponible: boolean
+  producto: {
+    id_producto: number
+    nombre_producto: string
+    imagen_url: string | null
+  } | null
+  color: string | null
+  talla: string | null
+}
+
 export interface TipoProducto {
   id_tipo: number
   nombre_tipo: string

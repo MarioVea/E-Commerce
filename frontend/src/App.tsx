@@ -33,6 +33,7 @@ import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
 import AdminReturns from './pages/admin/AdminReturns'
 import AdminUsers from './pages/admin/AdminUsers'
+import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
 import ProductForm from './pages/admin/ProductForm'
 
@@ -125,17 +126,7 @@ export default function App() {
           path="categories"
           element={<Navigate to="/admin/catalogs/tipos-producto" replace />}
         />
-        <Route
-          path="inventory"
-          element={
-            <PlaceholderPage
-              title="Inventario"
-              description="La tabla de stock y mínimos estará disponible muy pronto."
-              backTo="/admin/products"
-              backLabel="Volver a productos"
-            />
-          }
-        />
+        <Route path="inventory" element={<AdminInventory />} />
 
         <Route path="orders" element={<AdminOrders />} />
         <Route
