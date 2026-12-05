@@ -24,7 +24,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
 import { CATALOGS } from '../../pages/admin/catalogConfig'
 import { cn } from '../../utils/cn'
-import { Avatar, Button, Drawer, IconButton } from '../ui'
+import { Avatar, Button, Drawer, IconButton, SkipLink } from '../ui'
 
 export interface AdminShellProps {
   children?: ReactNode
@@ -55,7 +55,7 @@ function navItemClass({ isActive }: { isActive: boolean }): string {
   return cn(
     'flex items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium transition-colors',
     isActive
-      ? 'bg-primary text-cream shadow-soft'
+      ? 'bg-primary text-cream shadow-soft focus-visible:outline-cream'
       : 'text-ink-muted hover:bg-sand/70 hover:text-ink',
   )
 }
@@ -171,6 +171,7 @@ export function AdminShell({ children }: AdminShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <SkipLink />
       {/* Cabecera de administración */}
       <header className="sticky top-0 z-30 border-b border-line bg-cream/95 backdrop-blur-md">
         <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -190,7 +191,7 @@ export function AdminShell({ children }: AdminShellProps) {
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-control bg-olive text-xs font-bold text-cream shadow-soft">
                 GS
               </span>
-              <span>Panel Admin</span>
+              <span className="hidden sm:inline">Panel Admin</span>
             </Link>
           </div>
 
@@ -246,7 +247,11 @@ export function AdminShell({ children }: AdminShellProps) {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
+        >
           {children ?? <Outlet />}
         </main>
       </div>

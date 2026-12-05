@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { ArrowLeft, Lock } from 'lucide-react'
+import { SkipLink } from '../ui'
 
 export interface CheckoutShellProps {
   children?: ReactNode
@@ -12,6 +13,7 @@ export interface CheckoutShellProps {
 export function CheckoutShell({ children }: CheckoutShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <SkipLink />
       {/* Cabecera minimalista */}
       <header className="border-b border-line bg-cream/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -41,7 +43,11 @@ export function CheckoutShell({ children }: CheckoutShellProps) {
       </header>
 
       {/* Contenido del checkout */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
+      >
         {children ?? <Outlet />}
       </main>
 

@@ -120,7 +120,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
               <Link
                 to={`/product/${item.id_producto}`}
                 onClick={onClose}
-                className="h-20 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-sand focus-visible:outline-none"
+                className="h-20 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-sand focus-visible:outline-none focus-visible:shadow-focus"
                 aria-label={`Ver ${item.nombre_producto}`}
               >
                 {item.imagen_url ? (

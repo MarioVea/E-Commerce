@@ -31,8 +31,16 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
+import AdminOrderDetail from './pages/admin/AdminOrderDetail'
 import AdminReturns from './pages/admin/AdminReturns'
+import AdminCancellations from './pages/admin/AdminCancellations'
 import AdminUsers from './pages/admin/AdminUsers'
+import AdminCustomers from './pages/admin/AdminCustomers'
+import AdminCoupons from './pages/admin/AdminCoupons'
+import AdminPromotions from './pages/admin/AdminPromotions'
+import AdminReports from './pages/admin/AdminReports'
+import AdminSupport from './pages/admin/AdminSupport'
+import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
 import ProductForm from './pages/admin/ProductForm'
 
@@ -125,93 +133,20 @@ export default function App() {
           path="categories"
           element={<Navigate to="/admin/catalogs/tipos-producto" replace />}
         />
-        <Route
-          path="inventory"
-          element={
-            <PlaceholderPage
-              title="Inventario"
-              description="La tabla de stock y mínimos estará disponible muy pronto."
-              backTo="/admin/products"
-              backLabel="Volver a productos"
-            />
-          }
-        />
+        <Route path="inventory" element={<AdminInventory />} />
 
         <Route path="orders" element={<AdminOrders />} />
-        <Route
-          path="orders/:id"
-          element={
-            <PlaceholderPage
-              title="Detalle del pedido"
-              description="El detalle administrativo del pedido estará disponible muy pronto."
-              backTo="/admin/orders"
-              backLabel="Volver a pedidos"
-            />
-          }
-        />
+        <Route path="orders/:id" element={<AdminOrderDetail />} />
 
-        <Route path="returns" element={<AdminReturns estado="Devuelta" />} />
-        <Route
-          path="cancellations"
-          element={<AdminReturns estado="Cancelada" />}
-        />
+        <Route path="returns" element={<AdminReturns />} />
+        <Route path="cancellations" element={<AdminCancellations />} />
 
-        <Route
-          path="customers"
-          element={
-            <PlaceholderPage
-              title="Clientes"
-              description="El listado de clientes y sus compras estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
+        <Route path="customers" element={<AdminCustomers />} />
         <Route path="users" element={<AdminUsers />} />
-        <Route
-          path="coupons"
-          element={
-            <PlaceholderPage
-              title="Cupones"
-              description="La gestión de cupones estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
-        <Route
-          path="promotions"
-          element={
-            <PlaceholderPage
-              title="Promociones"
-              description="La gestión de promociones estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
-        <Route
-          path="reports"
-          element={
-            <PlaceholderPage
-              title="Reportes"
-              description="Los indicadores de ventas y productos destacados estarán disponibles muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
-        <Route
-          path="support"
-          element={
-            <PlaceholderPage
-              title="Bandeja de soporte"
-              description="La atención de solicitudes de soporte estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
+        <Route path="coupons" element={<AdminCoupons />} />
+        <Route path="promotions" element={<AdminPromotions />} />
+        <Route path="reports" element={<AdminReports />} />
+        <Route path="support" element={<AdminSupport />} />
 
         <Route
           path="catalogs"

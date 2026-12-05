@@ -65,7 +65,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
     >
       <Link
         to={`/product/${product.id_producto}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-sand focus-visible:outline-none"
+        className="relative block aspect-[4/5] overflow-hidden bg-sand focus-visible:outline-none focus-visible:shadow-focus"
         aria-label={`Ver ${product.nombre_producto}`}
       >
         {product.imagen_url ? (

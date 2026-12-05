@@ -156,7 +156,7 @@ export default function Cart() {
                   <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
                     <Link
                       to={`/product/${item.id_producto}`}
-                      className="h-28 w-28 shrink-0 overflow-hidden rounded-control border border-line bg-sand focus-visible:outline-none"
+                      className="h-28 w-28 shrink-0 overflow-hidden rounded-control border border-line bg-sand focus-visible:outline-none focus-visible:shadow-focus"
                       aria-label={`Ver ${item.nombre_producto}`}
                     >
                       {item.imagen_url ? (

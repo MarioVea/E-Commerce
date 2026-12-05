@@ -92,6 +92,28 @@ export function formatOrderNumber(
   )
 }
 
+export const ORDER_TRANSITIONS: Record<string, string[]> = {
+  Pendiente: ['Pagada', 'Cancelada'],
+  Pagada: ['Enviada', 'Cancelada'],
+  Enviada: ['Entregada', 'Devuelta'],
+  Entregada: ['Devuelta'],
+  Cancelada: [],
+  Devuelta: [],
+}
+
+export function getNextOrderStatuses(status?: string | null): string[] {
+  if (!status) return []
+  return ORDER_TRANSITIONS[status] ?? []
+}
+
+export function canTransitionOrder(
+  current?: string | null,
+  next?: string | null,
+): boolean {
+  if (!current || !next) return false
+  return getNextOrderStatuses(current).includes(next)
+}
+
 export function canCancelOrder(status?: string | null): boolean {
   return status === 'Pendiente' || status === 'Pagada'
 }

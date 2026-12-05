@@ -1,9 +1,49 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import {
+  Palette,
+  Pencil,
+  Plus,
+  Ruler,
+  Search,
+  Tag,
+  Trash2,
+  Truck,
+  UserCheck,
+  Users,
+  Workflow,
+} from 'lucide-react'
 import { api } from '../../services/api'
+import { useToast } from '../../context/ToastContext'
 import type { CatalogItem } from '../../types'
+import { cn } from '../../utils/cn'
+import {
+  Badge,
+  Breadcrumbs,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  Modal,
+  Skeleton,
+} from '../../components/ui'
 import { CATALOGS, type CatalogConfig } from './catalogConfig'
+
+const CATALOG_ICONS: Record<string, typeof Tag> = {
+  'tipos-producto': Tag,
+  colores: Palette,
+  tallas: Ruler,
+  proveedores: Truck,
+  'tipos-usuario': Users,
+  'estados-usuario': UserCheck,
+  'estados-venta': Workflow,
+}
 
 function emptyForm(catalog: CatalogConfig): Record<string, string | boolean> {
   const values: Record<string, string | boolean> = {}
@@ -15,35 +55,22 @@ function emptyForm(catalog: CatalogConfig): Record<string, string | boolean> {
 
 export default function AdminCatalogs() {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const { catalog: catalogKey } = useParams()
   const active = CATALOGS.find((catalog) => catalog.key === catalogKey) ?? CATALOGS[0]
   const activeKey = active.key
+  const CatalogIcon = CATALOG_ICONS[activeKey] ?? Tag
+
   const [form, setForm] = useState<Record<string, string | boolean>>(() =>
     emptyForm(active),
   )
   const [editingId, setEditingId] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<CatalogItem | null>(null)
 
-  useEffect(() => {
-    setForm(emptyForm(active))
-    setEditingId(null)
-    setError('')
-    setIsModalOpen(false)
-  }, [activeKey])
-
-  useEffect(() => {
-    if (!isModalOpen) return
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') cancelEdit()
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isModalOpen])
-
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['catalogs', activeKey],
     queryFn: async () => {
       const res = await api.get<CatalogItem[]>(`/admin/catalogs/${activeKey}`)
@@ -55,7 +82,9 @@ export default function AdminCatalogs() {
     const payload: Record<string, unknown> = {}
     for (const field of active.fields) {
       payload[field.name] =
-        field.type === 'checkbox' ? Boolean(form[field.name]) : String(form[field.name] ?? '')
+        field.type === 'checkbox'
+          ? Boolean(form[field.name])
+          : String(form[field.name] ?? '')
     }
     return payload
   }
@@ -66,6 +95,7 @@ export default function AdminCatalogs() {
     setForm(emptyForm(active))
     setIsModalOpen(false)
     queryClient.invalidateQueries({ queryKey: ['catalogs'] })
+    toast.success('Catálogo actualizado', 'Los registros se guardaron correctamente.')
   }
 
   const createItem = useMutation({
@@ -73,18 +103,24 @@ export default function AdminCatalogs() {
       await api.post(`/admin/catalogs/${activeKey}`, buildPayload())
     },
     onSuccess: finishSuccess,
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo crear el registro')
+    onError: (err: unknown) => {
+      setError(readApiError(err, 'No se pudo crear el registro'))
     },
   })
 
   const updateItem = useMutation({
-    mutationFn: async ({ id, payload }: { id: number; payload: Record<string, unknown> }) => {
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: number
+      payload: Record<string, unknown>
+    }) => {
       await api.put(`/admin/catalogs/${activeKey}/${id}`, payload)
     },
     onSuccess: finishSuccess,
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo actualizar el registro')
+    onError: (err: unknown) => {
+      setError(readApiError(err, 'No se pudo actualizar el registro'))
     },
   })
 
@@ -94,10 +130,13 @@ export default function AdminCatalogs() {
     },
     onSuccess: () => {
       setError('')
+      setDeleteTarget(null)
       queryClient.invalidateQueries({ queryKey: ['catalogs'] })
+      toast.success('Registro eliminado', 'El registro se quitó del catálogo.')
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.error ?? 'No se pudo eliminar el registro')
+    onError: (err: unknown) => {
+      setError(readApiError(err, 'No se pudo eliminar el registro'))
+      setDeleteTarget(null)
     },
   })
 
@@ -129,206 +168,370 @@ export default function AdminCatalogs() {
     setIsModalOpen(false)
   }
 
-  function handleDelete(item: CatalogItem): void {
-    const name = String(item[active.fields[0].name] ?? `#${item[active.pk]}`)
-    if (!window.confirm(`¿Eliminar "${name}" de ${active.label}?`)) return
-    deleteItem.mutate(Number(item[active.pk]))
-  }
-
   const isSaving = createItem.isPending || updateItem.isPending
-  const columns = (
-    data && data.length > 0 ? Object.keys(data[0]) : active.fields.map((f) => f.name)
-  ).filter((column) => column !== active.pk)
+  const term = search.trim().toLowerCase()
+  const filteredItems = (data ?? []).filter((item) => {
+    if (!term) return true
+    return active.fields.some((field) =>
+      String(item[field.name] ?? '')
+        .toLowerCase()
+        .includes(term),
+    )
+  })
 
-  function columnLabel(column: string): string {
-    return active.fields.find((field) => field.name === column)?.label ?? column
-  }
-
-  function formatValue(column: string, value: unknown): string {
-    const field = active.fields.find((item) => item.name === column)
-    if (field?.type === 'checkbox') return value ? 'Sí' : 'No'
-    return String(value ?? '—')
-  }
+  const isSimple = active.fields.length === 1
+  const itemName = (item: CatalogItem) =>
+    String(item[active.fields[0].name] ?? `#${item[active.pk]}`)
 
   return (
-    <section>
-      <h1 className="text-2xl font-bold">{active.label}</h1>
+    <section className="space-y-6">
+      <Breadcrumbs
+        items={[
+          { label: 'Administración', to: '/admin' },
+          { label: 'Catálogos' },
+          { label: active.label },
+        ]}
+      />
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Registros</h2>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-        >
-          + Nuevo registro
-        </button>
-      </div>
-
-      {isLoading && <p className="mt-4 text-gray-500 dark:text-gray-400">Cargando...</p>}
-
-      <div className="mt-3 max-h-[calc(100vh-14rem)] overflow-auto rounded-lg bg-white dark:bg-gray-800 shadow">
-        <table className="min-w-full table-auto text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-            <tr className="divide-x divide-gray-200 dark:divide-gray-600">
-              {columns.map((column) => (
-                <th key={column} className="p-3">
-                  {columnLabel(column)}
-                </th>
-              ))}
-              <th className="w-0 whitespace-nowrap p-3">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {(data ?? []).map((item) => (
-              <tr
-                key={String(item[active.pk])}
-                className="divide-x divide-gray-200 dark:divide-gray-600"
-              >
-                {columns.map((column) => (
-                  <td key={column} className="p-3">
-                    {formatValue(column, item[column])}
-                  </td>
-                ))}
-                <td className="w-0 whitespace-nowrap p-3">
-                  <div className="flex justify-end gap-3">
-                    <button
-                      onClick={() => startEdit(item)}
-                      className="rounded bg-purple-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 hover:cursor-pointer"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item)}
-                      disabled={deleteItem.isPending}
-                      className="rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 hover:cursor-pointer disabled:opacity-50 disabled:hover:cursor-not-allowed"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {!isLoading && (data ?? []).length === 0 && (
-          <p className="p-4 text-sm text-gray-500 dark:text-gray-400">No hay registros en este catálogo.</p>
-        )}
-      </div>
-
-      {isModalOpen && (
-        <div
-          role="presentation"
-          onClick={cancelEdit}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/70 p-4"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="catalog-modal-title"
-            onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-lg rounded-lg bg-white dark:bg-gray-800 p-6 shadow-xl"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <h2 id="catalog-modal-title" className="text-lg font-bold">
-                {editingId !== null
-                  ? `Editar ${active.label.toLowerCase()}`
-                  : `Nuevo registro en ${active.label.toLowerCase()}`}
-              </h2>
-              <button
-                type="button"
-                onClick={cancelEdit}
-                aria-label="Cerrar"
-                className="text-xl leading-none text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-              >
-                ×
-              </button>
-            </div>
-
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (editingId !== null) {
-                  updateItem.mutate({ id: editingId, payload: buildPayload() })
-                } else {
-                  createItem.mutate()
-                }
-              }}
-              className="mt-4 space-y-4"
-            >
-              {active.fields.map((field) =>
-                field.type === 'checkbox' ? (
-                  <label
-                    key={field.name}
-                    className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(form[field.name])}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          [field.name]: event.target.checked,
-                        }))
-                      }
-                      className="h-4 w-4 rounded border-gray-300 dark:border-gray-600"
-                    />
-                    {field.label}
-                  </label>
-                ) : (
-                  <label key={field.name} className="block text-sm text-gray-600 dark:text-gray-300">
-                    {field.label}
-                    <input
-                      type={
-                        field.type === 'email'
-                          ? 'email'
-                          : field.type === 'tel'
-                            ? 'tel'
-                            : 'text'
-                      }
-                      value={String(form[field.name] ?? '')}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          [field.name]: event.target.value,
-                        }))
-                      }
-                      className="mt-1 block w-full rounded border p-2 text-gray-900 dark:text-gray-900"
-                      required
-                    />
-                  </label>
-                ),
-              )}
-
-              {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={cancelEdit}
-                  className="rounded border px-4 py-2 font-semibold text-gray-700 dark:text-gray-200"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="rounded bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {editingId !== null
-                    ? isSaving
-                      ? 'Guardando...'
-                      : 'Guardar cambios'
-                    : isSaving
-                      ? 'Agregando...'
-                      : 'Agregar'}
-                </button>
-              </div>
-            </form>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+            <CatalogIcon className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-dark dark:text-primary">
+              Catálogo auxiliar
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">
+              {active.label}
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-ink-muted">
+              {active.description}
+            </p>
           </div>
         </div>
+
+        <Button
+          onClick={openCreate}
+          leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+        >
+          Nuevo {active.singular}
+        </Button>
+      </div>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Badge variant="neutral" size="md">
+              {data?.length ?? 0} registros
+            </Badge>
+            {term && (
+              <span className="text-xs text-ink-muted">
+                {filteredItems.length} coincidencias
+              </span>
+            )}
+          </div>
+
+          <div className="w-full sm:w-72">
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={`Buscar en ${active.label.toLowerCase()}`}
+              aria-label={`Buscar en ${active.label}`}
+              leftSlot={<Search className="h-4 w-4" aria-hidden="true" />}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
+        >
+          {error}
+        </p>
       )}
+
+      {isLoading ? (
+        <div
+          className={cn(
+            'grid gap-3',
+            isSimple ? 'sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1',
+          )}
+          aria-hidden="true"
+        >
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-20 rounded-card" />
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorState
+          title={`No pudimos cargar ${active.label.toLowerCase()}`}
+          description="Revisa tu conexión e intenta de nuevo para consultar el catálogo."
+          onRetry={() => refetch()}
+        />
+      ) : filteredItems.length === 0 ? (
+        <EmptyState
+          icon={<CatalogIcon className="h-6 w-6" aria-hidden="true" />}
+          title={
+            term
+              ? 'Sin coincidencias'
+              : `Aún no hay ${active.label.toLowerCase()}`
+          }
+          description={
+            term
+              ? 'Prueba con otro término de búsqueda.'
+              : `Agrega el primer ${active.singular} para comenzar a organizar el catálogo.`
+          }
+          action={
+            term ? (
+              <Button variant="secondary" onClick={() => setSearch('')}>
+                Limpiar búsqueda
+              </Button>
+            ) : (
+              <Button
+                onClick={openCreate}
+                leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+              >
+                Nuevo {active.singular}
+              </Button>
+            )
+          }
+        />
+      ) : isSimple ? (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredItems.map((item) => (
+            <li key={String(item[active.pk])}>
+              <Card padding="sm" className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sand text-ink-muted">
+                    <CatalogIcon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {itemName(item)}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      ID {String(item[active.pk])}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => startEdit(item)}
+                    aria-label={`Editar ${itemName(item)}`}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteTarget(item)}
+                    aria-label={`Eliminar ${itemName(item)}`}
+                    className="text-danger hover:bg-danger/10"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Card padding="none" className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[36rem] text-left text-sm">
+              <thead className="border-b border-line bg-sand/60 text-xs uppercase tracking-wider text-ink-muted">
+                <tr>
+                  {active.fields.map((field) => (
+                    <th key={field.name} className="px-4 py-3 font-semibold">
+                      {field.label}
+                    </th>
+                  ))}
+                  <th className="px-4 py-3 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {filteredItems.map((item) => (
+                  <tr
+                    key={String(item[active.pk])}
+                    className="transition-colors hover:bg-sand/30"
+                  >
+                    {active.fields.map((field) => (
+                      <td key={field.name} className="px-4 py-3 text-ink">
+                        {field.type === 'checkbox' ? (
+                          <Badge
+                            variant={item[field.name] ? 'success' : 'neutral'}
+                            size="sm"
+                          >
+                            {item[field.name] ? 'Activo' : 'Inactivo'}
+                          </Badge>
+                        ) : (
+                          String(item[field.name] ?? '—')
+                        )}
+                      </td>
+                    ))}
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => startEdit(item)}
+                          aria-label={`Editar ${itemName(item)}`}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteTarget(item)}
+                          aria-label={`Eliminar ${itemName(item)}`}
+                          className="text-danger hover:bg-danger/10"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      <Modal
+        open={isModalOpen}
+        onClose={cancelEdit}
+        title={
+          editingId !== null
+            ? `Editar ${active.singular}`
+            : `Nuevo ${active.singular}`
+        }
+        description={active.description}
+        size="md"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={cancelEdit}
+              disabled={isSaving}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="catalog-form"
+              loading={isSaving}
+            >
+              {editingId !== null ? 'Guardar cambios' : 'Agregar'}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="catalog-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (editingId !== null) {
+              updateItem.mutate({ id: editingId, payload: buildPayload() })
+            } else {
+              createItem.mutate()
+            }
+          }}
+          className="space-y-4"
+        >
+          {active.fields.map((field) =>
+            field.type === 'checkbox' ? (
+              <Field key={field.name} label={field.label}>
+                <div className="flex h-10 items-center rounded-control border border-line bg-cream px-3.5">
+                  <Checkbox
+                    id={`catalog-${field.name}`}
+                    checked={Boolean(form[field.name])}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        [field.name]: event.target.checked,
+                      }))
+                    }
+                    label={form[field.name] ? 'Activo' : 'Inactivo'}
+                  />
+                </div>
+              </Field>
+            ) : (
+              <Field
+                key={field.name}
+                label={field.label}
+                htmlFor={`catalog-${field.name}`}
+                required
+              >
+                <Input
+                  id={`catalog-${field.name}`}
+                  type={
+                    field.type === 'email'
+                      ? 'email'
+                      : field.type === 'tel'
+                        ? 'tel'
+                        : 'text'
+                  }
+                  value={String(form[field.name] ?? '')}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      [field.name]: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </Field>
+            ),
+          )}
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
+            >
+              {error}
+            </p>
+          )}
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteItem.mutate(Number(deleteTarget[active.pk]))
+          }
+        }}
+        title={`Eliminar ${active.singular}`}
+        message={
+          deleteTarget
+            ? `¿Seguro que deseas eliminar “${itemName(deleteTarget)}”? Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmLabel="Eliminar"
+        loading={deleteItem.isPending}
+      />
     </section>
   )
+}
+
+function readApiError(error: unknown, fallback: string): string {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = (
+      error as {
+        response?: { data?: { error?: string; message?: string } }
+      }
+    ).response
+    return response?.data?.error ?? response?.data?.message ?? fallback
+  }
+
+  return fallback
 }

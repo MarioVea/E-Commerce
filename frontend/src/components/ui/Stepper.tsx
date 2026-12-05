@@ -84,7 +84,7 @@ export function Stepper({
                 <button
                   type="button"
                   onClick={() => onStepClick?.(index)}
-                  className="w-full text-left focus-visible:outline-none"
+                  className="w-full text-left focus-visible:outline-none focus-visible:shadow-focus"
                 >
                   {content}
                 </button>

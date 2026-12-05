@@ -258,7 +258,7 @@ export default function Login() {
           <div className="relative">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-cream focus-visible:outline-none"
+              className="inline-flex items-center gap-2 rounded-control font-display text-lg font-bold tracking-tight text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-primary-dark"
             >
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-cream font-display text-sm font-bold text-primary shadow-soft">
                 GS
@@ -266,7 +266,7 @@ export default function Login() {
               Gorras Store
             </Link>
 
-            <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-cream/70">
+            <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-cream/85">
               Tu cuenta
             </p>
             <h2 className="mt-3 max-w-sm font-display text-3xl font-bold leading-tight xl:text-4xl">
@@ -296,7 +296,7 @@ export default function Login() {
             </ul>
           </div>
 
-          <p className="relative mt-10 text-xs text-cream/60">
+          <p className="relative mt-10 text-xs text-cream/80">
             Gorras urbanas y streetwear con stock real.
           </p>
         </aside>

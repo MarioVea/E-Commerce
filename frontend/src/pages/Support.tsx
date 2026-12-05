@@ -401,6 +401,16 @@ export default function Support() {
                   </Field>
                 )}
 
+                {user && ordersQuery.isError && (
+                  <p
+                    role="alert"
+                    className="rounded-control border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-sm text-ink"
+                  >
+                    No pudimos cargar tus pedidos. Puedes enviar la consulta sin
+                    asociarla a una compra.
+                  </p>
+                )}
+
                 <Field
                   label="Asunto"
                   htmlFor="support-subject"

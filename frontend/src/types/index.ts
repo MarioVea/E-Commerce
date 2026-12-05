@@ -216,6 +216,135 @@ export interface CatalogItem {
   [key: string]: string | number | boolean | null
 }
 
+export interface AdminCustomer {
+  id_usuario: number
+  tipo_usuario: number
+  nombre: string
+  primer_apellido: string
+  segundo_apellido: string | null
+  fecha_nacimiento: string | null
+  edad: number | null
+  fecha_creacion: string
+  id_estado: number
+  auth_id: string | null
+  email: string | null
+  tipo_usuario_rel?: { id_tipo_usuario: number; nombre_tipo_usuario: string }
+  estado_usuario?: { id_estado_usuario: number; nombre_estado_usuario: string }
+  total_compras: number
+  total_gastado: number
+  ticket_promedio: number
+  ultima_compra: string | null
+  compras_canceladas: number
+  compras_devueltas: number
+}
+
+export interface CuponAdmin {
+  id_cupon: number
+  codigo: string
+  descripcion: string | null
+  tipo_descuento: 'porcentaje' | 'monto_fijo'
+  valor: number
+  monto_minimo: number
+  fecha_inicio: string
+  fecha_fin: string | null
+  usos_maximos: number | null
+  usos_actuales: number
+  activo: boolean
+  id_producto: number | null
+  id_tipo: number | null
+  fecha_creacion: string
+  producto?: { id_producto: number; nombre_producto: string } | null
+  tipo_producto?: { id_tipo: number; nombre_tipo: string } | null
+}
+
+export interface PromocionAdmin {
+  id_promocion: number
+  nombre: string
+  descripcion: string | null
+  tipo_descuento: 'porcentaje' | 'monto_fijo'
+  valor: number
+  monto_minimo: number
+  fecha_inicio: string
+  fecha_fin: string | null
+  activo: boolean
+  fecha_creacion: string
+  productos?: Array<{ id_producto: number; nombre_producto: string }>
+}
+
+export interface SalesSummary {
+  filtros: { desde?: string; hasta?: string; estado?: string }
+  totales: {
+    ventas: number
+    ventas_validas: number
+    ventas_canceladas: number
+    ventas_devueltas: number
+    ingresos_brutos: number
+    ingresos_netos: number
+    ticket_promedio: number
+  }
+  por_estado: Array<{ estado: string; ventas: number; ingresos: number }>
+}
+
+export interface SalesReport {
+  filtros: { desde?: string; hasta?: string; estado?: string }
+  totales: {
+    ventas: number
+    ventas_validas: number
+    ingresos_brutos: number
+    ingresos_netos: number
+  }
+  por_dia: Array<{
+    fecha: string
+    ventas: number
+    ingresos: number
+    ingresos_netos: number
+  }>
+  por_estado: Array<{ estado: string; ventas: number; ingresos: number }>
+}
+
+export interface TopProduct {
+  id_producto: number
+  nombre_producto: string
+  imagen_url: string | null
+  unidades: number
+  ingresos: number
+  pedidos: number
+}
+
+export interface SolicitudSoporte {
+  id_solicitud: number
+  id_usuario: number | null
+  id_venta: number | null
+  nombre_contacto: string
+  correo_contacto: string
+  asunto: string
+  mensaje: string
+  estado: 'nuevo' | 'en_revision' | 'respondido' | 'cerrado'
+  respuesta: string | null
+  fecha_creacion: string
+  fecha_actualizacion: string
+  fecha_respuesta: string | null
+  atendido_por: number | null
+}
+
+export interface InventoryItem {
+  id_inventario: number
+  id_producto_color: number
+  id_proveedor: number
+  stock: number
+  minimo: number
+  bajo_minimo: boolean
+  agotado: boolean
+  disponible: boolean
+  producto: {
+    id_producto: number
+    nombre_producto: string
+    imagen_url: string | null
+  } | null
+  color: string | null
+  talla: string | null
+}
+
 export interface TipoProducto {
   id_tipo: number
   nombre_tipo: string
