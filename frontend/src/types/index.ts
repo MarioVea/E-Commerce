@@ -311,6 +311,22 @@ export interface TopProduct {
   pedidos: number
 }
 
+export interface SolicitudSoporte {
+  id_solicitud: number
+  id_usuario: number | null
+  id_venta: number | null
+  nombre_contacto: string
+  correo_contacto: string
+  asunto: string
+  mensaje: string
+  estado: 'nuevo' | 'en_revision' | 'respondido' | 'cerrado'
+  respuesta: string | null
+  fecha_creacion: string
+  fecha_actualizacion: string
+  fecha_respuesta: string | null
+  atendido_por: number | null
+}
+
 export interface InventoryItem {
   id_inventario: number
   id_producto_color: number

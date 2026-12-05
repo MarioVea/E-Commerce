@@ -39,6 +39,7 @@ import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminCoupons from './pages/admin/AdminCoupons'
 import AdminPromotions from './pages/admin/AdminPromotions'
 import AdminReports from './pages/admin/AdminReports'
+import AdminSupport from './pages/admin/AdminSupport'
 import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
 import ProductForm from './pages/admin/ProductForm'
@@ -145,17 +146,7 @@ export default function App() {
         <Route path="coupons" element={<AdminCoupons />} />
         <Route path="promotions" element={<AdminPromotions />} />
         <Route path="reports" element={<AdminReports />} />
-        <Route
-          path="support"
-          element={
-            <PlaceholderPage
-              title="Bandeja de soporte"
-              description="La atención de solicitudes de soporte estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
+        <Route path="support" element={<AdminSupport />} />
 
         <Route
           path="catalogs"
