@@ -38,7 +38,11 @@ export default function AdminReturns({ estado }: AdminReturnsProps) {
     <section>
       <h1 className="text-2xl font-bold">{titulo}</h1>
 
-      <OrderFilters value={filters} onChange={setFilters} />
+      <OrderFilters
+        value={filters}
+        onChange={setFilters}
+        showStatus={false}
+      />
 
       {orders.length > 0 && (
         <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
