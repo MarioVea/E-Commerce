@@ -21,8 +21,10 @@ import {
 } from '../../utils/orders'
 import {
   getReturnStatus,
+  isActiveReturn,
   RETURN_STATUS_META,
 } from '../../utils/returns'
+import { ReturnResolutionDialog } from '../../components/admin/ReturnResolutionDialog'
 import {
   Badge,
   Breadcrumbs,
@@ -55,6 +57,8 @@ function toDateKey(value?: string | null): string {
 
 export default function AdminReturns() {
   const [filters, setFilters] = useState({ ...EMPTY_FILTERS })
+  const [resolutionTarget, setResolutionTarget] =
+    useState<ReturnRequest | null>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-returns'],
@@ -399,12 +403,27 @@ export default function AdminReturns() {
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex justify-end">
+                        <div className="flex justify-end gap-1">
+                          {isActiveReturn(request.estado) && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setResolutionTarget(request)}
+                              leftIcon={
+                                <CheckCircle2
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              }
+                            >
+                              Resolver
+                            </Button>
+                          )}
                           <Link
                             to={`/admin/orders/${request.id_venta}`}
                             className={cn(
                               buttonBaseClasses,
-                              buttonVariantClasses.secondary,
+                              buttonVariantClasses.ghost,
                               'h-9 px-3 text-sm',
                             )}
                           >
@@ -424,6 +443,11 @@ export default function AdminReturns() {
           </div>
         </Card>
       )}
+
+      <ReturnResolutionDialog
+        request={resolutionTarget}
+        onClose={() => setResolutionTarget(null)}
+      />
     </section>
   )
 }

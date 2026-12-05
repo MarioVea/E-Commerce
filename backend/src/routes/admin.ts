@@ -52,7 +52,8 @@ import {
   listOrders,
   updateOrderStatus,
 } from '../services/orders'
-import { listAllReturns } from '../services/returns'
+import { listAllReturns, resolveReturn } from '../services/returns'
+import { resolveReturnSchema } from '../validators/returns'
 import {
   catalogKeys,
   createCatalogItem,
@@ -143,6 +144,16 @@ function parseMarketingId(raw: string): number {
 
   if (!Number.isInteger(id) || id <= 0) {
     throw new ApiError(400, 'El identificador no es válido')
+  }
+
+  return id
+}
+
+function parseReturnId(raw: string): number {
+  const id = Number(raw)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApiError(400, 'El identificador de la devolución no es válido')
   }
 
   return id
@@ -481,6 +492,19 @@ adminRouter.get(
   '/returns',
   asyncHandler(async (_req, res) => {
     res.json(await listAllReturns())
+  }),
+)
+
+adminRouter.patch(
+  '/returns/:id',
+  asyncHandler(async (req, res) => {
+    const input = resolveReturnSchema.parse(req.body)
+    const request = await resolveReturn(parseReturnId(req.params.id), input)
+
+    res.json({
+      message: 'Solicitud de devolución actualizada correctamente',
+      solicitud: request,
+    })
   }),
 )
 

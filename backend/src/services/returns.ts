@@ -7,7 +7,10 @@ import type {
   DevolucionDetalle,
   SolicitudDevolucion,
 } from '../types/domain'
-import type { CreateReturnInput } from '../validators/returns'
+import type {
+  CreateReturnInput,
+  ResolveReturnInput,
+} from '../validators/returns'
 
 interface OrderDetailRow {
   id_venta_detalle: number
@@ -358,6 +361,96 @@ export async function createReturnRequest(
   }
 
   return getReturnById(Number(request.id_solicitud))
+}
+
+const today = (): string => new Date().toISOString().slice(0, 10)
+
+const RESOLUTION_TRANSITIONS: Record<
+  ResolveReturnInput['accion'],
+  {
+    from: Array<SolicitudDevolucion['estado']>
+    to: SolicitudDevolucion['estado']
+  }
+> = {
+  aprobar: { from: ['pendiente'], to: 'aprobada' },
+  rechazar: {
+    from: ['pendiente', 'aprobada', 'recibida'],
+    to: 'rechazada',
+  },
+  recibir: { from: ['aprobada'], to: 'recibida' },
+  reembolsar: { from: ['aprobada', 'recibida'], to: 'reembolsada' },
+}
+
+export async function resolveReturn(
+  idSolicitud: number,
+  input: ResolveReturnInput,
+): Promise<SolicitudDevolucion> {
+  const request = await getReturnById(idSolicitud)
+  const transition = RESOLUTION_TRANSITIONS[input.accion]
+
+  if (!transition.from.includes(request.estado)) {
+    throw new ApiError(
+      400,
+      `No se puede ${input.accion} una devolución en estado ${request.estado}`,
+    )
+  }
+
+  const patch: Record<string, unknown> = {
+    estado: transition.to,
+    fecha_resolucion: today(),
+  }
+
+  if (input.notas !== undefined) {
+    patch.notas = input.notas?.trim() || null
+  }
+
+  if (input.accion === 'reembolsar') {
+    const metodo = input.metodo_reembolso?.trim()
+
+    if (!metodo) {
+      throw new ApiError(400, 'El método de reembolso es obligatorio')
+    }
+
+    const monto = Number(input.monto_reembolsado ?? request.monto_solicitado)
+
+    if (!Number.isFinite(monto) || monto <= 0) {
+      throw new ApiError(400, 'El monto del reembolso debe ser mayor que cero')
+    }
+
+    if (monto > request.monto_solicitado) {
+      throw new ApiError(
+        400,
+        'El monto del reembolso no puede superar el monto solicitado',
+      )
+    }
+
+    patch.monto_reembolsado = roundMoney(monto)
+    patch.metodo_reembolso = metodo
+    patch.referencia_reembolso =
+      input.referencia_reembolso?.trim() || null
+    patch.fecha_reembolso = today()
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('solicitud_devolucion')
+    .update(patch)
+    .eq('id_solicitud', idSolicitud)
+    .eq('estado', request.estado)
+    .select('id_solicitud')
+    .maybeSingle()
+
+  if (error) {
+    throw new ApiError(400, 'No se pudo resolver la solicitud de devolución')
+  }
+
+  if (!data) {
+    throw new ApiError(
+      409,
+      'El estado de la devolución cambió mientras intentabas resolverla. Recarga e inténtalo de nuevo',
+    )
+  }
+
+  return getReturnById(idSolicitud)
 }
 
 export async function listAllReturns(): Promise<SolicitudDevolucion[]> {
