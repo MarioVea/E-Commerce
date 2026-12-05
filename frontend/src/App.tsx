@@ -35,6 +35,7 @@ import AdminOrderDetail from './pages/admin/AdminOrderDetail'
 import AdminReturns from './pages/admin/AdminReturns'
 import AdminCancellations from './pages/admin/AdminCancellations'
 import AdminUsers from './pages/admin/AdminUsers'
+import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
 import ProductForm from './pages/admin/ProductForm'
@@ -136,17 +137,7 @@ export default function App() {
         <Route path="returns" element={<AdminReturns />} />
         <Route path="cancellations" element={<AdminCancellations />} />
 
-        <Route
-          path="customers"
-          element={
-            <PlaceholderPage
-              title="Clientes"
-              description="El listado de clientes y sus compras estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
+        <Route path="customers" element={<AdminCustomers />} />
         <Route path="users" element={<AdminUsers />} />
         <Route
           path="coupons"

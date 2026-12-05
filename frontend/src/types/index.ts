@@ -216,6 +216,28 @@ export interface CatalogItem {
   [key: string]: string | number | boolean | null
 }
 
+export interface AdminCustomer {
+  id_usuario: number
+  tipo_usuario: number
+  nombre: string
+  primer_apellido: string
+  segundo_apellido: string | null
+  fecha_nacimiento: string | null
+  edad: number | null
+  fecha_creacion: string
+  id_estado: number
+  auth_id: string | null
+  email: string | null
+  tipo_usuario_rel?: { id_tipo_usuario: number; nombre_tipo_usuario: string }
+  estado_usuario?: { id_estado_usuario: number; nombre_estado_usuario: string }
+  total_compras: number
+  total_gastado: number
+  ticket_promedio: number
+  ultima_compra: string | null
+  compras_canceladas: number
+  compras_devueltas: number
+}
+
 export interface InventoryItem {
   id_inventario: number
   id_producto_color: number
