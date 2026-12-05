@@ -238,6 +238,25 @@ export interface AdminCustomer {
   compras_devueltas: number
 }
 
+export interface CuponAdmin {
+  id_cupon: number
+  codigo: string
+  descripcion: string | null
+  tipo_descuento: 'porcentaje' | 'monto_fijo'
+  valor: number
+  monto_minimo: number
+  fecha_inicio: string
+  fecha_fin: string | null
+  usos_maximos: number | null
+  usos_actuales: number
+  activo: boolean
+  id_producto: number | null
+  id_tipo: number | null
+  fecha_creacion: string
+  producto?: { id_producto: number; nombre_producto: string } | null
+  tipo_producto?: { id_tipo: number; nombre_tipo: string } | null
+}
+
 export interface InventoryItem {
   id_inventario: number
   id_producto_color: number
