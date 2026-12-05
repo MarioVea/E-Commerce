@@ -31,6 +31,7 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
+import AdminOrderDetail from './pages/admin/AdminOrderDetail'
 import AdminReturns from './pages/admin/AdminReturns'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminInventory from './pages/admin/AdminInventory'
@@ -129,17 +130,7 @@ export default function App() {
         <Route path="inventory" element={<AdminInventory />} />
 
         <Route path="orders" element={<AdminOrders />} />
-        <Route
-          path="orders/:id"
-          element={
-            <PlaceholderPage
-              title="Detalle del pedido"
-              description="El detalle administrativo del pedido estará disponible muy pronto."
-              backTo="/admin/orders"
-              backLabel="Volver a pedidos"
-            />
-          }
-        />
+        <Route path="orders/:id" element={<AdminOrderDetail />} />
 
         <Route path="returns" element={<AdminReturns estado="Devuelta" />} />
         <Route
