@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
   Boxes,
   Package,
+  PackagePlus,
   PackageX,
   Pencil,
   Search,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../../services/api'
+import { useToast } from '../../context/ToastContext'
 import type { InventoryItem, Proveedor } from '../../types'
 import { cn } from '../../utils/cn'
 import {
@@ -21,7 +23,9 @@ import {
   Card,
   CardContent,
   EmptyState,
+  Field,
   Input,
+  Modal,
   Select,
   Skeleton,
   type BadgeVariant,
@@ -49,7 +53,12 @@ function variantLabel(item: InventoryItem): string {
 }
 
 export default function AdminInventory() {
+  const queryClient = useQueryClient()
+  const toast = useToast()
   const [filters, setFilters] = useState({ ...EMPTY_FILTERS })
+  const [editing, setEditing] = useState<InventoryItem | null>(null)
+  const [form, setForm] = useState({ stock: '', minimo: '' })
+  const [formError, setFormError] = useState('')
 
   const inventoryQuery = useQuery({
     queryKey: ['admin-inventory'],
@@ -73,6 +82,71 @@ export default function AdminInventory() {
       proveedor.nombre_proveedor,
     ]),
   )
+
+  function closeAdjust(): void {
+    setEditing(null)
+    setForm({ stock: '', minimo: '' })
+    setFormError('')
+  }
+
+  function openAdjust(item: InventoryItem): void {
+    setEditing(item)
+    setForm({ stock: String(item.stock), minimo: String(item.minimo) })
+    setFormError('')
+  }
+
+  const updateInventory = useMutation({
+    mutationFn: async () => {
+      if (!editing) return
+
+      const stock = Number(form.stock)
+      const minimo = Number(form.minimo)
+
+      if (
+        !Number.isInteger(stock) ||
+        stock < 0 ||
+        !Number.isInteger(minimo) ||
+        minimo < 0
+      ) {
+        throw new Error('El stock y el mínimo deben ser números enteros mayores o iguales a cero.')
+      }
+
+      await api.patch(`/admin/inventory/${editing.id_inventario}`, {
+        stock,
+        minimo,
+      })
+    },
+    onSuccess: () => {
+      closeAdjust()
+      queryClient.invalidateQueries({ queryKey: ['admin-inventory'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] })
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success(
+        'Inventario actualizado',
+        'El stock y el mínimo se guardaron correctamente.',
+      )
+    },
+    onError: (error: unknown) => {
+      setFormError(readApiError(error, 'No se pudo actualizar el inventario.'))
+    },
+  })
+
+  const previewStock = Number(form.stock)
+  const previewMinimo = Number(form.minimo)
+  const previewValido =
+    form.stock.trim() !== '' &&
+    form.minimo.trim() !== '' &&
+    Number.isInteger(previewStock) &&
+    previewStock >= 0 &&
+    Number.isInteger(previewMinimo) &&
+    previewMinimo >= 0
+  const previewEstado = previewValido
+    ? previewStock === 0
+      ? { label: 'Agotado', variant: 'danger' as BadgeVariant }
+      : previewStock <= previewMinimo
+        ? { label: 'Bajo mínimo', variant: 'warning' as BadgeVariant }
+        : { label: 'Disponible', variant: 'success' as BadgeVariant }
+    : null
 
   const items = inventoryQuery.data ?? []
   const term = filters.busqueda.trim().toLowerCase()
@@ -404,8 +478,21 @@ export default function AdminInventory() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex justify-end">
-                          {item.producto ? (
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => openAdjust(item)}
+                            leftIcon={
+                              <PackagePlus
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
+                            }
+                          >
+                            Ajustar
+                          </Button>
+                          {item.producto && (
                             <Link
                               to={`/admin/products/${item.producto.id_producto}/edit`}
                               className={cn(
@@ -420,8 +507,6 @@ export default function AdminInventory() {
                               />
                               Ver producto
                             </Link>
-                          ) : (
-                            <span className="text-xs text-ink-muted">—</span>
                           )}
                         </div>
                       </td>
@@ -433,6 +518,134 @@ export default function AdminInventory() {
           </div>
         </Card>
       )}
+
+      <Modal
+        open={editing !== null}
+        onClose={closeAdjust}
+        title="Ajuste rápido de stock"
+        description={
+          editing
+            ? `${editing.producto?.nombre_producto ?? 'Producto'} · ${variantLabel(editing)}`
+            : undefined
+        }
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={closeAdjust}
+              disabled={updateInventory.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="inventory-adjust-form"
+              loading={updateInventory.isPending}
+            >
+              Guardar cambios
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="inventory-adjust-form"
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            setFormError('')
+            updateInventory.mutate()
+          }}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label="Stock actual"
+              htmlFor="inventory-stock"
+              required
+              hint="Unidades disponibles para la venta."
+            >
+              <Input
+                id="inventory-stock"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                value={form.stock}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    stock: event.target.value,
+                  }))
+                }
+                required
+              />
+            </Field>
+
+            <Field
+              label="Mínimo"
+              htmlFor="inventory-minimo"
+              required
+              hint="Umbral para las alertas de stock bajo."
+            >
+              <Input
+                id="inventory-minimo"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                value={form.minimo}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    minimo: event.target.value,
+                  }))
+                }
+                required
+              />
+            </Field>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-sand/40 px-3.5 py-2.5">
+            <span className="text-xs text-ink-muted">
+              Estado con los nuevos valores
+            </span>
+            {previewEstado ? (
+              <Badge variant={previewEstado.variant} size="sm">
+                {previewEstado.label}
+              </Badge>
+            ) : (
+              <span className="text-xs text-ink-muted">—</span>
+            )}
+          </div>
+
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
+            >
+              {formError}
+            </p>
+          )}
+        </form>
+      </Modal>
     </section>
   )
+}
+
+function readApiError(error: unknown, fallback: string): string {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = (
+      error as {
+        response?: { data?: { error?: string; message?: string } }
+      }
+    ).response
+    const message = response?.data?.error ?? response?.data?.message
+    if (message) return message
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+
+  return fallback
 }
