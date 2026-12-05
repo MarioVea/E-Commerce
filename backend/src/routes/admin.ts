@@ -50,9 +50,9 @@ import {
   getOrder,
   getStats,
   listOrders,
-  listOrdersByStates,
   updateOrderStatus,
 } from '../services/orders'
+import { listAllReturns } from '../services/returns'
 import {
   catalogKeys,
   createCatalogItem,
@@ -480,8 +480,7 @@ adminRouter.patch(
 adminRouter.get(
   '/returns',
   asyncHandler(async (_req, res) => {
-    const orders = await listOrdersByStates(['Cancelada', 'Devuelta'])
-    res.json(orders)
+    res.json(await listAllReturns())
   }),
 )
 

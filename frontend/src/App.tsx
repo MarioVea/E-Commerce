@@ -33,6 +33,7 @@ import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
 import AdminOrderDetail from './pages/admin/AdminOrderDetail'
 import AdminReturns from './pages/admin/AdminReturns'
+import AdminCancellations from './pages/admin/AdminCancellations'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
@@ -132,11 +133,8 @@ export default function App() {
         <Route path="orders" element={<AdminOrders />} />
         <Route path="orders/:id" element={<AdminOrderDetail />} />
 
-        <Route path="returns" element={<AdminReturns estado="Devuelta" />} />
-        <Route
-          path="cancellations"
-          element={<AdminReturns estado="Cancelada" />}
-        />
+        <Route path="returns" element={<AdminReturns />} />
+        <Route path="cancellations" element={<AdminCancellations />} />
 
         <Route
           path="customers"

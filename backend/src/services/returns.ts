@@ -360,6 +360,19 @@ export async function createReturnRequest(
   return getReturnById(Number(request.id_solicitud))
 }
 
+export async function listAllReturns(): Promise<SolicitudDevolucion[]> {
+  const { data, error } = await supabaseAdmin
+    .from('solicitud_devolucion')
+    .select(RETURN_SELECT)
+    .order('fecha_solicitud', { ascending: false })
+
+  if (error) {
+    throw new ApiError(500, 'No se pudieron consultar las devoluciones')
+  }
+
+  return ((data ?? []) as unknown as RawReturn[]).map(shapeReturn)
+}
+
 export async function listUserReturns(
   user: User,
 ): Promise<SolicitudDevolucion[]> {
