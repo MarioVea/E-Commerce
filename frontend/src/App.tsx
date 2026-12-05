@@ -38,6 +38,7 @@ import AdminUsers from './pages/admin/AdminUsers'
 import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminCoupons from './pages/admin/AdminCoupons'
 import AdminPromotions from './pages/admin/AdminPromotions'
+import AdminReports from './pages/admin/AdminReports'
 import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
 import ProductForm from './pages/admin/ProductForm'
@@ -143,17 +144,7 @@ export default function App() {
         <Route path="users" element={<AdminUsers />} />
         <Route path="coupons" element={<AdminCoupons />} />
         <Route path="promotions" element={<AdminPromotions />} />
-        <Route
-          path="reports"
-          element={
-            <PlaceholderPage
-              title="Reportes"
-              description="Los indicadores de ventas y productos destacados estarán disponibles muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
+        <Route path="reports" element={<AdminReports />} />
         <Route
           path="support"
           element={

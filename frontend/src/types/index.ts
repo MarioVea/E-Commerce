@@ -271,6 +271,46 @@ export interface PromocionAdmin {
   productos?: Array<{ id_producto: number; nombre_producto: string }>
 }
 
+export interface SalesSummary {
+  filtros: { desde?: string; hasta?: string; estado?: string }
+  totales: {
+    ventas: number
+    ventas_validas: number
+    ventas_canceladas: number
+    ventas_devueltas: number
+    ingresos_brutos: number
+    ingresos_netos: number
+    ticket_promedio: number
+  }
+  por_estado: Array<{ estado: string; ventas: number; ingresos: number }>
+}
+
+export interface SalesReport {
+  filtros: { desde?: string; hasta?: string; estado?: string }
+  totales: {
+    ventas: number
+    ventas_validas: number
+    ingresos_brutos: number
+    ingresos_netos: number
+  }
+  por_dia: Array<{
+    fecha: string
+    ventas: number
+    ingresos: number
+    ingresos_netos: number
+  }>
+  por_estado: Array<{ estado: string; ventas: number; ingresos: number }>
+}
+
+export interface TopProduct {
+  id_producto: number
+  nombre_producto: string
+  imagen_url: string | null
+  unidades: number
+  ingresos: number
+  pedidos: number
+}
+
 export interface InventoryItem {
   id_inventario: number
   id_producto_color: number
