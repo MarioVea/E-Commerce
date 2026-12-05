@@ -190,7 +190,7 @@ export function AdminShell({ children }: AdminShellProps) {
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-control bg-olive text-xs font-bold text-cream shadow-soft">
                 GS
               </span>
-              <span>Panel Admin</span>
+              <span className="hidden sm:inline">Panel Admin</span>
             </Link>
           </div>
 

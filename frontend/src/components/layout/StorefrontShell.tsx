@@ -111,7 +111,7 @@ export function StorefrontShell({
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-control bg-primary text-sm font-bold text-cream shadow-soft">
                   GS
                 </span>
-                <span>Gorras Store</span>
+                <span className="hidden sm:inline">Gorras Store</span>
               </Link>
             </div>
 

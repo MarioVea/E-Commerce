@@ -157,7 +157,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-line pt-6">
+            <dl className="mt-10 grid grid-cols-1 gap-4 border-t border-line pt-6 sm:grid-cols-3">
               <div>
                 <dt className="text-xs uppercase tracking-wider text-ink-muted">
                   Envío
