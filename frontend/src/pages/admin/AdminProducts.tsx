@@ -25,6 +25,7 @@ import {
   Card,
   CardContent,
   EmptyState,
+  ErrorState,
   Input,
   Rating,
   Select,
@@ -365,6 +366,12 @@ export default function AdminProducts() {
             <Skeleton key={index} className="h-36 rounded-card" />
           ))}
         </div>
+      ) : productsQuery.isError ? (
+        <ErrorState
+          title="No pudimos cargar los productos"
+          description="Revisa tu conexión e intenta de nuevo para ver el catálogo administrativo."
+          onRetry={() => productsQuery.refetch()}
+        />
       ) : filteredProducts.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" aria-hidden="true" />}

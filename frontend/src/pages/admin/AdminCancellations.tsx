@@ -10,6 +10,8 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
+  Skeleton,
   formatCurrency,
 } from '../../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/buttonStyles'
@@ -23,7 +25,7 @@ import OrderFilters, {
 export default function AdminCancellations() {
   const [filters, setFilters] = useState<OrderFilterState>(EMPTY_ORDER_FILTERS)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-cancellations'],
     queryFn: async () => {
       const res = await api.get<Order[]>('/admin/orders', {
@@ -61,7 +63,19 @@ export default function AdminCancellations() {
           : `Mostrando ${orders.length} de ${data?.length ?? 0} cancelaciones`}
       </p>
 
-      {!isLoading && orders.length === 0 ? (
+      {isLoading ? (
+        <div className="space-y-3" aria-hidden="true">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-40 rounded-card" />
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorState
+          title="No pudimos cargar las cancelaciones"
+          description="Revisa tu conexión e intenta de nuevo para consultar los pedidos cancelados."
+          onRetry={() => refetch()}
+        />
+      ) : orders.length === 0 ? (
         <EmptyState
           title={
             hasActiveOrderFilters(filters)

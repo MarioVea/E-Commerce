@@ -27,6 +27,7 @@ import {
   Checkbox,
   ConfirmDialog,
   EmptyState,
+  ErrorState,
   Field,
   Input,
   Modal,
@@ -69,7 +70,7 @@ export default function AdminCatalogs() {
   const [search, setSearch] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<CatalogItem | null>(null)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['catalogs', activeKey],
     queryFn: async () => {
       const res = await api.get<CatalogItem[]>(`/admin/catalogs/${activeKey}`)
@@ -264,6 +265,12 @@ export default function AdminCatalogs() {
             <Skeleton key={index} className="h-20 rounded-card" />
           ))}
         </div>
+      ) : isError ? (
+        <ErrorState
+          title={`No pudimos cargar ${active.label.toLowerCase()}`}
+          description="Revisa tu conexión e intenta de nuevo para consultar el catálogo."
+          onRetry={() => refetch()}
+        />
       ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={<CatalogIcon className="h-6 w-6" aria-hidden="true" />}

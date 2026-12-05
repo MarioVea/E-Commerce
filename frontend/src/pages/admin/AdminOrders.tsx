@@ -24,6 +24,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Skeleton,
   formatCurrency,
 } from '../../components/ui'
@@ -40,7 +41,7 @@ export default function AdminOrders() {
   const [filters, setFilters] = useState<OrderFilterState>(EMPTY_ORDER_FILTERS)
   const [statusTarget, setStatusTarget] = useState<Order | null>(null)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-orders'],
     queryFn: async () => {
       const res = await api.get<Order[]>('/admin/orders')
@@ -171,6 +172,12 @@ export default function AdminOrders() {
             ))}
           </div>
         </Card>
+      ) : isError ? (
+        <ErrorState
+          title="No pudimos cargar los pedidos"
+          description="Revisa tu conexión e intenta de nuevo para ver los pedidos registrados."
+          onRetry={() => refetch()}
+        />
       ) : orders.length === 0 ? (
         <EmptyState
           icon={<ShoppingCart className="h-6 w-6" aria-hidden="true" />}
