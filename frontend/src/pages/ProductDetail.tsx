@@ -578,7 +578,7 @@ export default function ProductDetail() {
                         : 1,
                     )
                   }}
-                  className="h-10 w-14 border-x border-line bg-cream text-center text-sm text-ink focus:outline-none disabled:opacity-60"
+                  className="h-10 w-14 border-x border-line bg-cream text-center text-sm text-ink focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-60"
                 />
                 <button
                   type="button"

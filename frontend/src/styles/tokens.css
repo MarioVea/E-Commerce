@@ -4,16 +4,16 @@
   --color-canvas: 250 247 242; /* #FAF7F2 */
   --color-ink: 27 27 27; /* #1B1B1B */
   --color-ink-muted: 92 85 78; /* #5C554E */
-  --color-primary: 232 85 45; /* #E8552D */
-  --color-primary-dark: 184 67 31; /* #B8431F */
+  --color-primary: 194 73 31; /* #C2491F */
+  --color-primary-dark: 158 55 20; /* #9E3714 */
   --color-sand: 237 227 214; /* #EDE3D6 */
   --color-olive: 63 74 60; /* #3F4A3C */
   --color-cream: 255 253 249; /* #FFFDF9 */
   --color-line: 221 209 194; /* #DDD1C2 */
 
   /* Estados semánticos */
-  --color-success: 47 125 91; /* #2F7D5B */
-  --color-warning: 201 138 27; /* #C98A1B */
+  --color-success: 42 111 81; /* #2A6F51 */
+  --color-warning: 138 90 0; /* #8A5A00 */
   --color-danger: 179 38 30; /* #B3261E */
 
   /* Radios */
@@ -26,7 +26,7 @@
   --shadow-soft: 0 2px 8px -2px rgb(27 27 27 / 0.06), 0 1px 3px -1px rgb(27 27 27 / 0.04);
   --shadow-card: 0 8px 24px -8px rgb(27 27 27 / 0.1), 0 2px 6px -2px rgb(27 27 27 / 0.05);
   --shadow-elevated: 0 20px 44px -14px rgb(27 27 27 / 0.18), 0 6px 16px -6px rgb(27 27 27 / 0.08);
-  --shadow-focus: 0 0 0 3px rgb(232 85 45 / 0.28);
+  --shadow-focus: 0 0 0 3px rgb(194 73 31 / 0.3);
 }
 
 .dark {
@@ -37,14 +37,14 @@
   --color-primary: 240 106 67; /* #F06A43 */
   --color-primary-dark: 212 80 42; /* #D4502A */
   --color-sand: 40 35 30; /* #28231E */
-  --color-olive: 86 101 82; /* #566552 */
+  --color-olive: 143 160 139; /* #8FA08B */
   --color-cream: 31 27 23; /* #1F1B17 */
   --color-line: 56 49 42; /* #38312A */
 
   /* Estados semánticos en oscuro */
-  --color-success: 63 160 118; /* #3FA076 */
+  --color-success: 70 172 128; /* #46AC80 */
   --color-warning: 224 162 46; /* #E0A22E */
-  --color-danger: 224 79 69; /* #E04F45 */
+  --color-danger: 242 122 114; /* #F27A72 */
 
   /* Sombras adaptadas a superficies oscuras */
   --shadow-soft: 0 2px 10px -2px rgb(0 0 0 / 0.35), 0 1px 3px -1px rgb(0 0 0 / 0.24);

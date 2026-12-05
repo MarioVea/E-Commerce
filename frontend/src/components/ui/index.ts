@@ -60,3 +60,4 @@ export {
   type BreadcrumbItem,
 } from './Breadcrumbs'
 export { Stepper, type StepperProps, type StepItem } from './Stepper'
+export { SkipLink } from './SkipLink'
