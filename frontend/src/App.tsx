@@ -37,6 +37,7 @@ import AdminCancellations from './pages/admin/AdminCancellations'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminCoupons from './pages/admin/AdminCoupons'
+import AdminPromotions from './pages/admin/AdminPromotions'
 import AdminInventory from './pages/admin/AdminInventory'
 import AdminCatalogs from './pages/admin/AdminCatalogs'
 import ProductForm from './pages/admin/ProductForm'
@@ -141,17 +142,7 @@ export default function App() {
         <Route path="customers" element={<AdminCustomers />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="coupons" element={<AdminCoupons />} />
-        <Route
-          path="promotions"
-          element={
-            <PlaceholderPage
-              title="Promociones"
-              description="La gestión de promociones estará disponible muy pronto."
-              backTo="/admin"
-              backLabel="Volver al resumen"
-            />
-          }
-        />
+        <Route path="promotions" element={<AdminPromotions />} />
         <Route
           path="reports"
           element={

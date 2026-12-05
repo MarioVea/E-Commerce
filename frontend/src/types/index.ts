@@ -257,6 +257,20 @@ export interface CuponAdmin {
   tipo_producto?: { id_tipo: number; nombre_tipo: string } | null
 }
 
+export interface PromocionAdmin {
+  id_promocion: number
+  nombre: string
+  descripcion: string | null
+  tipo_descuento: 'porcentaje' | 'monto_fijo'
+  valor: number
+  monto_minimo: number
+  fecha_inicio: string
+  fecha_fin: string | null
+  activo: boolean
+  fecha_creacion: string
+  productos?: Array<{ id_producto: number; nombre_producto: string }>
+}
+
 export interface InventoryItem {
   id_inventario: number
   id_producto_color: number
