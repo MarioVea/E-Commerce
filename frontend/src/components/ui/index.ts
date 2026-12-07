@@ -31,6 +31,11 @@ export {
 } from './Price'
 export { Rating, type RatingProps, type RatingSize } from './Rating'
 export { Avatar, type AvatarProps, type AvatarSize } from './Avatar'
+export {
+  SmartImage,
+  type SmartImageProps,
+  type SmartImageStatus,
+} from './SmartImage'
 export { Modal, type ModalProps, type ModalSize } from './Modal'
 export {
   Drawer,

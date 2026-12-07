@@ -23,6 +23,7 @@ import {
   ErrorState,
   Price,
   Skeleton,
+  SmartImage,
   formatCurrency,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
@@ -244,21 +245,19 @@ export default function Orders() {
                               className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                             >
                               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-control border border-line bg-sand">
-                                {detail.producto?.imagen_url ? (
-                                  <img
-                                    src={detail.producto.imagen_url}
-                                    alt={name}
-                                    loading="lazy"
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                                    <Package
-                                      className="h-5 w-5"
-                                      aria-hidden="true"
-                                    />
-                                  </div>
-                                )}
+                                <SmartImage
+                                  src={detail.producto?.imagen_url}
+                                  alt={name}
+                                  showSkeleton={false}
+                                  fallback={
+                                    <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                      <Package
+                                        className="h-5 w-5"
+                                        aria-hidden="true"
+                                      />
+                                    </div>
+                                  }
+                                />
                               </div>
 
                               <div className="min-w-0 flex-1">

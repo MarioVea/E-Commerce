@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { ImagePlus, Trash2, UploadCloud } from 'lucide-react'
-import { Button } from '../ui'
+import { Button, SmartImage } from '../ui'
 
 export interface ProductImageEditorProps {
   previewUrl: string | null
@@ -66,19 +66,18 @@ export function ProductImageEditor({
         }
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-sand">
-          {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt="Imagen principal del producto"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-muted">
-              <UploadCloud className="h-9 w-9" aria-hidden="true" />
-              <span className="text-sm font-medium">Arrastra una imagen aquí</span>
-              <span className="text-xs">o selecciónala desde tu equipo</span>
-            </div>
-          )}
+          <SmartImage
+            src={previewUrl}
+            alt="Imagen principal del producto"
+            priority
+            fallback={
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-muted">
+                <UploadCloud className="h-9 w-9" aria-hidden="true" />
+                <span className="text-sm font-medium">Arrastra una imagen aquí</span>
+                <span className="text-xs">o selecciónala desde tu equipo</span>
+              </div>
+            }
+          />
         </div>
       </div>
 

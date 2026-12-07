@@ -20,6 +20,7 @@ import {
   ErrorState,
   Price,
   Skeleton,
+  SmartImage,
   Tabs,
   formatCurrency,
   type TabItem,
@@ -314,21 +315,19 @@ export default function Returns() {
                                     className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                                   >
                                     <div className="h-14 w-14 shrink-0 overflow-hidden rounded-control border border-line bg-sand">
-                                      {product?.imagen_url ? (
-                                        <img
-                                          src={product.imagen_url}
-                                          alt={name}
-                                          loading="lazy"
-                                          className="h-full w-full object-cover"
-                                        />
-                                      ) : (
-                                        <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                                          <Package
-                                            className="h-5 w-5"
-                                            aria-hidden="true"
-                                          />
-                                        </div>
-                                      )}
+                                      <SmartImage
+                                        src={product?.imagen_url}
+                                        alt={name}
+                                        showSkeleton={false}
+                                        fallback={
+                                          <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                            <Package
+                                              className="h-5 w-5"
+                                              aria-hidden="true"
+                                            />
+                                          </div>
+                                        }
+                                      />
                                     </div>
 
                                     <div className="min-w-0 flex-1">

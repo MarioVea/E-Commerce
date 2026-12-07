@@ -17,6 +17,7 @@ import {
   ErrorState,
   Skeleton,
   SkeletonCard,
+  SmartImage,
 } from '../components/ui'
 import { ProductCard } from '../components/products'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
@@ -191,22 +192,22 @@ export default function Home() {
             <div className="absolute -left-4 bottom-10 hidden h-16 w-16 rounded-full bg-primary/15 sm:block" />
 
             <div className="relative overflow-hidden rounded-panel border border-line bg-olive shadow-elevated">
-              {heroProduct?.imagen_url ? (
-                <img
-                  src={heroProduct.imagen_url}
-                  alt={heroProduct.nombre_producto}
-                  className="h-[380px] w-full object-cover sm:h-[480px]"
-                />
-              ) : (
-                <div className="flex h-[380px] flex-col items-center justify-center gap-4 bg-olive text-white sm:h-[480px]">
-                  <span className="inline-flex h-20 w-20 items-center justify-center rounded-full border border-white/25 bg-white/10 font-display text-2xl font-bold">
-                    GS
-                  </span>
-                  <p className="font-display text-2xl font-semibold">
-                    Colección urbana
-                  </p>
-                </div>
-              )}
+              <SmartImage
+                src={heroProduct?.imagen_url}
+                alt={heroProduct?.nombre_producto ?? 'Gorras Store'}
+                priority
+                wrapperClassName="h-[380px] sm:h-[480px]"
+                fallback={
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-olive text-white">
+                    <span className="inline-flex h-20 w-20 items-center justify-center rounded-full border border-white/25 bg-white/10 font-display text-2xl font-bold">
+                      GS
+                    </span>
+                    <p className="font-display text-2xl font-semibold">
+                      Colección urbana
+                    </p>
+                  </div>
+                }
+              />
 
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-6 pt-16 text-white">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">

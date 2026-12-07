@@ -9,6 +9,7 @@ import {
   EmptyState,
   IconButton,
   Price,
+  SmartImage,
   formatCurrency,
 } from '../ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../ui/buttonStyles'
@@ -123,20 +124,17 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                 className="h-20 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-sand focus-visible:outline-none focus-visible:shadow-focus"
                 aria-label={`Ver ${item.nombre_producto}`}
               >
-                {item.imagen_url ? (
-                  <img
-                    src={item.imagen_url}
-                    alt={item.nombre_producto}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-cream font-display text-xs font-bold text-primary">
-                      GS
-                    </span>
-                  </div>
-                )}
+                <SmartImage
+                  src={item.imagen_url}
+                  alt={item.nombre_producto}
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-cream font-display text-xs font-bold text-primary">
+                        GS
+                      </span>
+                    </div>
+                  }
+                />
               </Link>
 
               <div className="min-w-0 flex-1">

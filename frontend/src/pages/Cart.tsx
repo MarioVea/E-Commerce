@@ -26,6 +26,7 @@ import {
   ConfirmDialog,
   EmptyState,
   Price,
+  SmartImage,
   formatCurrency,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
@@ -159,20 +160,18 @@ export default function Cart() {
                       className="h-28 w-28 shrink-0 overflow-hidden rounded-control border border-line bg-sand focus-visible:outline-none focus-visible:shadow-focus"
                       aria-label={`Ver ${item.nombre_producto}`}
                     >
-                      {item.imagen_url ? (
-                        <img
-                          src={item.imagen_url}
-                          alt={item.nombre_producto}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-200 hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-muted">
-                          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-cream font-display text-sm font-bold text-primary shadow-soft">
-                            GS
-                          </span>
-                        </div>
-                      )}
+                      <SmartImage
+                        src={item.imagen_url}
+                        alt={item.nombre_producto}
+                        className="transition-transform duration-200 hover:scale-105"
+                        fallback={
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-muted">
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-cream font-display text-sm font-bold text-primary shadow-soft">
+                              GS
+                            </span>
+                          </div>
+                        }
+                      />
                     </Link>
 
                     <div className="min-w-0 flex-1">

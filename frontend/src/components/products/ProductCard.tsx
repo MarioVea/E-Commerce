@@ -5,7 +5,7 @@ import { useCart } from '../../context/CartContext'
 import { useToast } from '../../context/ToastContext'
 import { useWishlist } from '../../hooks/useWishlist'
 import { cn } from '../../utils/cn'
-import { Badge, Button, Card, IconButton, Price, Rating } from '../ui'
+import { Badge, Button, Card, IconButton, Price, Rating, SmartImage } from '../ui'
 
 export interface ProductCardProps {
   product: Product
@@ -68,23 +68,21 @@ export function ProductCard({ product, className }: ProductCardProps) {
         className="relative block aspect-[4/5] overflow-hidden bg-sand focus-visible:outline-none focus-visible:shadow-focus"
         aria-label={`Ver ${product.nombre_producto}`}
       >
-        {product.imagen_url ? (
-          <img
-            src={product.imagen_url}
-            alt={product.nombre_producto}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 bg-sand/80 text-ink-muted">
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-cream font-display text-lg font-bold text-primary shadow-soft">
-              GS
-            </span>
-            <span className="text-xs font-medium uppercase tracking-wider">
-              Imagen próximamente
-            </span>
-          </div>
-        )}
+        <SmartImage
+          src={product.imagen_url}
+          alt={product.nombre_producto}
+          className="transition-transform duration-300 group-hover:scale-105"
+          fallback={
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-sand/80 text-ink-muted">
+              <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-cream font-display text-lg font-bold text-primary shadow-soft">
+                GS
+              </span>
+              <span className="text-xs font-medium uppercase tracking-wider">
+                Imagen próximamente
+              </span>
+            </div>
+          }
+        />
 
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {!product.disponible && <Badge variant="danger">Agotado</Badge>}

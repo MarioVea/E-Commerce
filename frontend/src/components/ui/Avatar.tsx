@@ -1,4 +1,5 @@
 import { cn } from '../../utils/cn'
+import { SmartImage } from './SmartImage'
 
 export type AvatarSize = 'sm' | 'md' | 'lg'
 
@@ -38,14 +39,20 @@ export function Avatar({
 
   if (src) {
     return (
-      <img
+      <SmartImage
         src={src}
         alt={label}
-        className={cn(
-          'shrink-0 rounded-full border border-line object-cover bg-sand',
+        priority
+        wrapperClassName={cn(
+          'shrink-0 rounded-full border border-line bg-sand',
           avatarSizes[size],
           className,
         )}
+        fallback={
+          <span className="inline-flex h-full w-full items-center justify-center rounded-full bg-olive font-display font-semibold text-cream select-none">
+            {getInitials(name)}
+          </span>
+        }
       />
     )
   }
