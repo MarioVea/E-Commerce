@@ -22,6 +22,7 @@ import {
   Price,
   Rating,
   Skeleton,
+  SmartImage,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import { ReviewsSection } from '../components/reviews'
@@ -273,22 +274,22 @@ export default function ProductDetail() {
         {/* Galería */}
         <div>
           <div className="relative overflow-hidden rounded-panel border border-line bg-sand shadow-card">
-            {activeImage ? (
-              <img
-                src={activeImage}
-                alt={data.nombre_producto}
-                className="aspect-square w-full object-cover"
-              />
-            ) : (
-              <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 bg-sand/80 text-ink-muted">
-                <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-cream font-display text-2xl font-bold text-primary shadow-soft">
-                  GS
-                </span>
-                <span className="text-sm font-medium uppercase tracking-wider">
-                  Imagen próximamente
-                </span>
-              </div>
-            )}
+            <SmartImage
+              src={activeImage}
+              alt={data.nombre_producto}
+              priority
+              wrapperClassName="aspect-square w-full"
+              fallback={
+                <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-sand/80 text-ink-muted">
+                  <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-cream font-display text-2xl font-bold text-primary shadow-soft">
+                    GS
+                  </span>
+                  <span className="text-sm font-medium uppercase tracking-wider">
+                    Imagen próximamente
+                  </span>
+                </div>
+              }
+            />
 
             <div className="absolute left-4 top-4 flex flex-col gap-2">
               {!data.disponible && <Badge variant="danger">Agotado</Badge>}
@@ -318,11 +319,10 @@ export default function ProductDetail() {
                         : 'border-line hover:border-primary/50',
                     )}
                   >
-                    <img
+                    <SmartImage
                       src={image}
                       alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
+                      showSkeleton={false}
                     />
                   </button>
                 )

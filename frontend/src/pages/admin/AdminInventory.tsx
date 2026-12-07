@@ -28,6 +28,7 @@ import {
   Modal,
   Select,
   Skeleton,
+  SmartImage,
   type BadgeVariant,
 } from '../../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/buttonStyles'
@@ -413,21 +414,19 @@ export default function AdminInventory() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 shrink-0 overflow-hidden rounded-control border border-line bg-sand">
-                            {item.producto?.imagen_url ? (
-                              <img
-                                src={item.producto.imagen_url}
-                                alt={nombre}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                                <Package
-                                  className="h-4 w-4"
-                                  aria-hidden="true"
-                                />
-                              </div>
-                            )}
+                            <SmartImage
+                              src={item.producto?.imagen_url}
+                              alt={nombre}
+                              showSkeleton={false}
+                              fallback={
+                                <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                  <Package
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              }
+                            />
                           </div>
                           <div className="min-w-0">
                             <p className="truncate font-medium text-ink">

@@ -13,6 +13,7 @@ import {
   Price,
   Rating,
   SkeletonCard,
+  SmartImage,
 } from '../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../components/ui/buttonStyles'
 import { formatOrderDate } from '../utils/orders'
@@ -160,23 +161,21 @@ export default function Wishlist() {
                   className="relative block aspect-[4/5] overflow-hidden bg-sand focus-visible:outline-none focus-visible:shadow-focus"
                   aria-label={`Ver ${item.nombre_producto}`}
                 >
-                  {item.imagen_url ? (
-                    <img
-                      src={item.imagen_url}
-                      alt={item.nombre_producto}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 bg-sand/80 text-ink-muted">
-                      <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-cream font-display text-lg font-bold text-primary shadow-soft">
-                        GS
-                      </span>
-                      <span className="text-xs font-medium uppercase tracking-wider">
-                        Imagen próximamente
-                      </span>
-                    </div>
-                  )}
+                  <SmartImage
+                    src={item.imagen_url}
+                    alt={item.nombre_producto}
+                    className="transition-transform duration-300 group-hover:scale-105"
+                    fallback={
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-sand/80 text-ink-muted">
+                        <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-cream font-display text-lg font-bold text-primary shadow-soft">
+                          GS
+                        </span>
+                        <span className="text-xs font-medium uppercase tracking-wider">
+                          Imagen próximamente
+                        </span>
+                      </div>
+                    }
+                  />
 
                   <div className="absolute left-3 top-3">
                     {availableVariant ? (

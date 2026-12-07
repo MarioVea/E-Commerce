@@ -34,6 +34,7 @@ import {
   Input,
   Select,
   Skeleton,
+  SmartImage,
   formatCurrency,
 } from '../../components/ui'
 
@@ -538,21 +539,19 @@ export default function AdminReports() {
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
                               <div className="h-10 w-10 shrink-0 overflow-hidden rounded-control border border-line bg-sand">
-                                {product.imagen_url ? (
-                                  <img
-                                    src={product.imagen_url}
-                                    alt={product.nombre_producto}
-                                    loading="lazy"
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                                    <Package
-                                      className="h-4 w-4"
-                                      aria-hidden="true"
-                                    />
-                                  </div>
-                                )}
+                                <SmartImage
+                                  src={product.imagen_url}
+                                  alt={product.nombre_producto}
+                                  showSkeleton={false}
+                                  fallback={
+                                    <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                      <Package
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                    </div>
+                                  }
+                                />
                               </div>
                               <div className="min-w-0">
                                 <p className="max-w-[14rem] truncate font-medium text-ink">

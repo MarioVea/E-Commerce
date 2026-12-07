@@ -30,6 +30,7 @@ import {
   Rating,
   Select,
   Skeleton,
+  SmartImage,
   formatCurrency,
 } from '../../components/ui'
 import { buttonBaseClasses, buttonVariantClasses } from '../../components/ui/buttonStyles'
@@ -417,18 +418,16 @@ export default function AdminProducts() {
                   padding="sm"
                 >
                   <div className="h-24 w-full shrink-0 overflow-hidden rounded-control border border-line bg-sand sm:h-24 sm:w-24">
-                    {product.imagen_url ? (
-                      <img
-                        src={product.imagen_url}
-                        alt={product.nombre_producto}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                        <Package className="h-8 w-8" aria-hidden="true" />
-                      </div>
-                    )}
+                    <SmartImage
+                      src={product.imagen_url}
+                      alt={product.nombre_producto}
+                      showSkeleton={false}
+                      fallback={
+                        <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                          <Package className="h-8 w-8" aria-hidden="true" />
+                        </div>
+                      }
+                    />
                   </div>
 
                   <div className="flex min-w-0 flex-1 flex-col">

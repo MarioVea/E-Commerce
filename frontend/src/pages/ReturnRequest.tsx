@@ -31,6 +31,7 @@ import {
   Field,
   Select,
   Skeleton,
+  SmartImage,
   Textarea,
   formatCurrency,
 } from '../components/ui'
@@ -620,21 +621,19 @@ export default function ReturnRequestPage() {
                           />
 
                           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-control border border-line bg-sand">
-                            {detail.producto?.imagen_url ? (
-                              <img
-                                src={detail.producto.imagen_url}
-                                alt={name}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                                <Package
-                                  className="h-6 w-6"
-                                  aria-hidden="true"
-                                />
-                              </div>
-                            )}
+                            <SmartImage
+                              src={detail.producto?.imagen_url}
+                              alt={name}
+                              showSkeleton={false}
+                              fallback={
+                                <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                  <Package
+                                    className="h-6 w-6"
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              }
+                            />
                           </div>
 
                           <div className="min-w-0 flex-1">
