@@ -1,8 +1,8 @@
 # Checklist de implementación — Requisitos funcionales y migraciones
 
 **Fecha de creación:** 2026-12-01  
-**Última actualización:** 2026-12-01  
-**Estado general:** migraciones aplicadas en producción y backend desplegado. Implementación por RF en curso (RF-01 a RF-38 completados; RF-23 excluido).
+**Última actualización:** 2026-12-06  
+**Estado general:** backend desplegado y frontend rediseñado completo (F01–F81 de `plan-frontend.md`). Implementación por RF en curso (RF-01 a RF-38 completados; RF-23 excluido).
 
 **Leyenda:**
 
@@ -234,19 +234,76 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 
 ## Fase 4 — Cambios en frontend
 
-- [ ] Pantalla de direcciones en el perfil.
-- [ ] Selector de dirección en el checkout.
-- [ ] Selector de método de envío.
-- [ ] Selector de método de pago.
-- [ ] Campo de cupón en el checkout.
-- [ ] Formulario público de soporte.
-- [ ] Formulario de reseñas en detalle de producto.
-- [ ] Botón de lista de deseos.
-- [ ] Pantalla de solicitud de devolución.
-- [ ] Panel de administración para cupones y promociones.
-- [ ] Panel de administración para solicitudes de soporte.
-- [ ] Panel de administración para devoluciones.
-- [ ] Dashboard de reportes.
+Rediseño completo según `plan-frontend.md` (F01–F81). Detalle de commits por RF en la tabla del plan.
+
+- [x] Pantalla de direcciones en el perfil.
+- [x] Selector de dirección en el checkout.
+- [x] Selector de método de envío.
+- [x] Selector de método de pago.
+- [x] Campo de cupón en el checkout.
+- [x] Formulario público de soporte.
+- [x] Formulario de reseñas en detalle de producto.
+- [x] Botón de lista de deseos.
+- [x] Pantalla de solicitud de devolución.
+- [x] Panel de administración para cupones y promociones.
+- [x] Panel de administración para solicitudes de soporte.
+- [x] Panel de administración para devoluciones.
+- [x] Dashboard de reportes.
+
+### Calidad frontend (Fase F7)
+
+- [x] F76 — Responsive revisado en 375/768/1280 para tienda y administración.
+- [x] F77 — Foco, labels, contraste y navegación por teclado revisados.
+- [x] F78 — Estados vacíos y de error completados en todas las pantallas.
+- [x] F79 — Imágenes con carga diferida, esqueleto y respaldo visual (`SmartImage`).
+- [x] F80 — `npm run verify` (typecheck + build) sin errores ni advertencias de tamaño.
+- [x] F81 — Checklist y guía visual actualizadas.
+
+---
+
+## Guía visual
+
+### Paleta cálida
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| `canvas` | `#FAF7F2` | Fondo principal |
+| `ink` | `#1B1B1B` | Texto y titulares |
+| `primary` | `#E8552D` | CTA y acentos |
+| `primary-dark` | `#B8431F` | Hover y estados activos |
+| `sand` | `#EDE3D6` | Superficies suaves y placeholders |
+| `olive` | `#3F4A3C` | Secundario y señales de confianza |
+| `cream` | `#FFFDF9` | Tarjetas y superficies elevadas |
+| `success` | `#2F7D5B` | Confirmaciones |
+| `warning` | `#C98A1B` | Avisos |
+| `danger` | `#B3261E` | Errores y acciones destructivas |
+
+### Tipografía y tono
+
+- Títulos: **Space Grotesk** (`font-display`).
+- Cuerpo: **Inter** (`font-sans`).
+- Diseño editorial urbano, mobile-first, con titulares grandes y texto legible.
+- Todo el texto de interfaz, validaciones y mensajes debe estar en español.
+
+### Componentes base
+
+- Primitivas en `frontend/src/components/ui`: `Button`, `IconButton`, `Field`, `Input`, `Select`, `Textarea`, `Checkbox`, `Radio`, `Card`, `Badge`, `Price`, `Rating`, `Avatar`, `Modal`, `Drawer`, `ConfirmDialog`, `Toast`, `Skeleton`, `EmptyState`, `ErrorState`, `Pagination`, `Tabs`, `Breadcrumbs`, `Stepper`.
+- Imágenes con `SmartImage`: `loading="lazy"` y `decoding="async"` por defecto, `priority` para hero y galería principal, esqueleto mientras carga y respaldo visual si la URL falta o falla.
+- Layouts: `StorefrontShell`, `AdminShell`, `CheckoutShell` y `AccountLayout`.
+- Clases compuestas con el helper `cn()` (`frontend/src/utils/cn.ts`).
+
+### Accesibilidad y responsive
+
+- Puntos de quiebre revisados: móvil 375 px, tablet 768 px y escritorio 1280 px.
+- Foco visible, labels asociados, contraste suficiente y navegación por teclado.
+- Imágenes decorativas con `alt=""`; imágenes informativas con texto alternativo descriptivo.
+- Se conserva el modo oscuro adaptado a la paleta cálida.
+
+### Criterios de compra
+
+- El carrito es navegable sin sesión; el checkout exige cuenta.
+- RF-23 no aparece en la interfaz.
+- Cada pantalla muestra estados de carga, vacío y error.
 
 ---
 
@@ -271,6 +328,8 @@ supabase/migrations/20261201130000_endurecer_politicas_rls.sql
 - [ ] Regenerar tipos TypeScript de Supabase.
 - [x] Ejecutar `npm run typecheck` en backend.
 - [x] Ejecutar `npm run typecheck` en frontend.
+- [x] Ejecutar `npm run build` en frontend sin errores.
+- [x] Ejecutar `npm run verify` (typecheck + build) en frontend.
 - [x] Ejecutar `supabase db lint` sin errores.
 
 ---
@@ -317,3 +376,6 @@ Estas tareas ya estaban terminadas antes de la migración:
 - Los catálogos nuevos (`metodo_envio`, `metodo_pago`, `configuracion_impuesto`, `marca`) responden correctamente en producción y `GET /products` devuelve `200`.
 - No se requieren respaldos de la base de datos por indicación del usuario.
 - Pendiente: pruebas funcionales en producción de creación de pedido, cancelación, devolución y soporte.
+- El frontend completó las fases F0–F7 de `plan-frontend.md` (F01–F81), con commits en español por cada RF.
+- Las imágenes se unificaron en el componente `SmartImage`, con carga diferida, prioridad para hero/galería y respaldo ante errores.
+- El build del frontend se divide en chunks de proveedor (`react`, `data`, `icons`) y se valida con `npm run verify`.
